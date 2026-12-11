@@ -543,7 +543,8 @@ final class recent_updates_test extends \advanced_testcase {
         $course = $gen->create_course();
         $learner = $gen->create_user();
         $gen->enrol_user($learner->id, $course->id, 'student');
-        foreach (['Released today' => $now - 60, 'Released long ago' => $now - 20 * DAYSECS, 'Not yet' => $now + 60] as $name => $time) {
+        $releases = ['Released today' => $now - 60, 'Released long ago' => $now - 20 * DAYSECS, 'Not yet' => $now + 60];
+        foreach ($releases as $name => $time) {
             $quiz = $gen->create_module('quiz', ['course' => $course->id, 'name' => $name, 'grade' => 100]);
             $this->record_grade_update($course, 'quiz', $quiz->id, $learner->id, 70.0, '', $now - 30 * DAYSECS, $time);
         }

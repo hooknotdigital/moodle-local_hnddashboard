@@ -469,8 +469,9 @@ final class dashboard_test extends \advanced_testcase {
         $submit = static function (string $name, array $users) use ($DB, $gen, $course): void {
             $assign = $gen->create_module('assign', ['course' => $course->id, 'name' => $name]);
             foreach ($users as $user) {
-                $DB->insert_record('assign_submission', ['assignment' => $assign->id, 'userid' => $user->id, 'status' => 'submitted',
-                    'latest' => 1, 'attemptnumber' => 0, 'timecreated' => time(), 'timemodified' => time(), 'groupid' => 0]);
+                $DB->insert_record('assign_submission', ['assignment' => $assign->id, 'userid' => $user->id,
+                    'status' => 'submitted', 'latest' => 1, 'attemptnumber' => 0, 'timecreated' => time(),
+                    'timemodified' => time(), 'groupid' => 0]);
             }
         };
         // This one looks longest until the learner who has left the course is taken out.

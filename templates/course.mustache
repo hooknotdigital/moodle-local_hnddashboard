@@ -24,11 +24,9 @@
     Example context (json):
     {"name":"Ecology","url":"#","tracked":true,"percent":67,"progress":"67%","tone":"accent","nexturl":"#","nextname":"Field journal"}
 }}
-<li class="hnd-course">
-    <a href="{{url}}">{{name}}</a>
-    {{#tracked}}<div class="hnd-progress">
-        <span class="hnd-track" aria-hidden="true"><span class="hnd-fill-{{tone}}" style="width:{{percent}}%"></span></span>
-        <span class="hnd-progress-text">{{progress}}</span>
-    </div>{{/tracked}}
-    {{#nexturl}}<small>{{#str}}nextcourse, local_hnddashboard{{/str}} <a href="{{nexturl}}">{{nextname}}</a></small>{{/nexturl}}
-</li>
+<a href="{{url}}">{{name}}</a>
+{{#tracked}}<div class="hnd-progress">
+    <span class="hnd-track" aria-hidden="true"><span class="hnd-fill-{{tone}}" style="width:{{percent}}%"></span></span>
+    <span class="hnd-progress-text">{{progress}}</span>
+</div>{{/tracked}}
+{{#nexturl}}<small>{{#str}}nextcourse, local_hnddashboard{{/str}} <a href="{{nexturl}}">{{nextname}}</a></small>{{/nexturl}}

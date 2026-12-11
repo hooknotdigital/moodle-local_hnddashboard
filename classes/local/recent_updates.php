@@ -672,7 +672,8 @@ final class recent_updates {
         foreach ($courses as $course) {
             foreach (get_fast_modinfo($course)->get_instances_of('assign') as $cm) {
                 if (
-                    !isset($recent[$cm->instance]) || !in_array((int)$cm->id, $cmids, true) || !$cm->visible || !$cm->uservisible || !empty($cm->deletioninprogress)
+                    !isset($recent[$cm->instance]) || !in_array((int)$cm->id, $cmids, true)
+                        || !$cm->visible || !$cm->uservisible || !empty($cm->deletioninprogress)
                         || !has_capability('mod/assign:grade', $cm->context)
                 ) {
                     continue;

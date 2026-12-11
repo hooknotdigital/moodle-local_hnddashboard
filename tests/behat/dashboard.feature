@@ -115,3 +115,11 @@ Feature: Hooknot Dashboard opens on the work that matters to each person
       | teacher1 |
       | both1    |
       | admin    |
+
+  @javascript
+  Scenario: An administrator previews the colours of each page before saving
+    Given I log in as "admin"
+    When I visit "/admin/settings.php?section=local_hnddashboard"
+    Then I should see "Learning" in the ".hnd-palette-preview .hnd-eyebrow" "css_element"
+    And I set the field "Preview workspace" to "Teaching"
+    And I should see "Teaching" in the ".hnd-palette-preview .hnd-eyebrow" "css_element"

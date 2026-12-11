@@ -24,12 +24,10 @@
     Example context (json):
     {"name":"Field journal","url":"#","course":"Ecology","status":"4 awaiting grading","known":true,"count":4,"size":100,"newlabel":"2 new"}
 }}
-<li class="hnd-course">
-    <a href="{{url}}">{{name}}</a>
-    {{#known}}<div class="hnd-progress">
-        <span class="hnd-track" aria-hidden="true"><span class="hnd-fill-accent" style="width:{{size}}%"></span></span>
-        <span class="hnd-progress-text"><span aria-hidden="true">{{count}}</span><span class="visually-hidden sr-only">{{status}}</span></span>
-    </div>
-    <small>{{#newlabel}}<span class="hnd-new">{{newlabel}}</span> · {{/newlabel}}{{course}}</small>{{/known}}
-    {{^known}}<small>{{#newlabel}}<span class="hnd-new">{{newlabel}}</span> · {{/newlabel}}{{status}} · {{course}}</small>{{/known}}
-</li>
+<a href="{{url}}">{{name}}</a>
+{{#known}}<div class="hnd-progress">
+    <span class="hnd-track" aria-hidden="true"><span class="hnd-fill-accent" style="width:{{size}}%"></span></span>
+    <span class="hnd-progress-text"><span aria-hidden="true">{{count}}</span><span class="hnd-hidden-text">{{status}}</span></span>
+</div>
+<small>{{#newlabel}}<span class="hnd-new">{{newlabel}}</span> · {{/newlabel}}{{course}}</small>{{/known}}
+{{^known}}<small>{{#newlabel}}<span class="hnd-new">{{newlabel}}</span> · {{/newlabel}}{{status}} · {{course}}</small>{{/known}}

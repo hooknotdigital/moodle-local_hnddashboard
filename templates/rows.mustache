@@ -25,10 +25,10 @@
     {"rows":[{"name":"Field journal","url":"#","meta":"Ecology","chip":"Today","tone":"warn"}],"hasmore":false,"more":[],"morelabel":""}
 }}
 <ul class="hnd-list">
-    {{#rows}}{{> local_hnddashboard/row}}{{/rows}}
+    {{#rows}}<li class="hnd-row">{{> local_hnddashboard/row}}</li>{{/rows}}
 </ul>
 {{#hasmore}}<details class="hnd-more"><summary>{{morelabel}}</summary>
     <ul class="hnd-list">
-        {{#more}}{{> local_hnddashboard/row}}{{/more}}
+        {{#more}}<li class="hnd-row">{{> local_hnddashboard/row}}</li>{{/more}}
     </ul>
 </details>{{/hasmore}}

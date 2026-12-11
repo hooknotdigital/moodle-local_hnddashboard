@@ -24,16 +24,14 @@
     Example context (json):
     {"name":"Field journal is due","url":"#","meta":"12:00 · Ecology","chip":"Tomorrow","tone":"info","isnew":false,"day":"14","month":"Dec","date":"Monday, 14 December 2026","registerurl":"","registerlabel":""}
 }}
-<li class="hnd-row">
-    {{#day}}<span class="hnd-date hnd-tone-{{tone}}" aria-hidden="true"><strong>{{day}}</strong><span>{{month}}</span></span>{{/day}}
-    <div class="hnd-row-text">
-        <div class="hnd-row-title">
-            {{#url}}<a href="{{url}}">{{name}}</a>{{/url}}{{^url}}<span>{{name}}</span>{{/url}}
-            {{#isnew}}<span class="hnd-new">{{#str}}newmark, local_hnddashboard{{/str}}</span>{{/isnew}}
-            {{#date}}<span class="visually-hidden sr-only">{{date}}</span>{{/date}}
-            {{#chip}}<span class="hnd-chip hnd-tone-{{tone}}">{{chip}}</span>{{/chip}}
-        </div>
-        {{#meta}}<small>{{meta}}</small>{{/meta}}
-        {{#registerurl}}<a class="hnd-secondary-link" href="{{registerurl}}">{{registerlabel}}</a>{{/registerurl}}
+{{#day}}<span class="hnd-date hnd-tone-{{tone}}" aria-hidden="true"><strong>{{day}}</strong><span>{{month}}</span></span>{{/day}}
+<div class="hnd-row-text">
+    <div class="hnd-row-title">
+        {{#url}}<a href="{{url}}">{{name}}</a>{{/url}}{{^url}}<span>{{name}}</span>{{/url}}
+        {{#isnew}}<span class="hnd-new">{{#str}}newmark, local_hnddashboard{{/str}}</span>{{/isnew}}
+        {{#date}}<span class="hnd-hidden-text">{{date}}</span>{{/date}}
+        {{#chip}}<span class="hnd-chip hnd-tone-{{tone}}">{{chip}}</span>{{/chip}}
     </div>
-</li>
+    {{#meta}}<small>{{meta}}</small>{{/meta}}
+    {{#registerurl}}<a class="hnd-secondary-link" href="{{registerurl}}">{{registerlabel}}</a>{{/registerurl}}
+</div>

@@ -99,7 +99,10 @@ final class checklist {
             return [];
         }
         $recent = array_slice($courses, 0, 8, true);
-        return $view === 'teacher' ? self::teacher_summary($recent) : self::student_summary($recent, $now, $until ?? $now + WEEKSECS);
+        if ($view === 'teacher') {
+            return self::teacher_summary($recent);
+        }
+        return self::student_summary($recent, $now, $until ?? $now + WEEKSECS);
     }
 
     /**

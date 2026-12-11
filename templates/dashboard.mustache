@@ -69,10 +69,10 @@
         {{#showgrading}}<section class="hnd-card hnd-grading">
             <div class="hnd-card-head"><h3>{{#str}}grading, local_hnddashboard{{/str}}</h3>{{{help.grading}}}</div>
             {{#gradinglist}}
-            <ul class="hnd-list">{{#rows}}{{> local_hnddashboard/queue_row}}{{/rows}}</ul>
+            <ul class="hnd-list">{{#rows}}<li class="hnd-course">{{> local_hnddashboard/queue_row}}</li>{{/rows}}</ul>
             {{^rows}}<p class="hnd-note">{{#str}}nograding, local_hnddashboard{{/str}}</p>{{/rows}}
             {{#hasmore}}<details class="hnd-more"><summary>{{morelabel}}</summary>
-                <ul class="hnd-list">{{#more}}{{> local_hnddashboard/queue_row}}{{/more}}</ul>
+                <ul class="hnd-list">{{#more}}<li class="hnd-course">{{> local_hnddashboard/queue_row}}</li>{{/more}}</ul>
             </details>{{/hasmore}}
             {{/gradinglist}}
         </section>{{/showgrading}}
@@ -84,10 +84,10 @@
         {{#showcourses}}<section class="hnd-card" id="hnd-courses">
             <div class="hnd-card-head"><h3>{{#str}}courses, local_hnddashboard{{/str}}</h3>{{{help.courses}}}{{#courseswindow}}<span class="hnd-window">{{.}}</span>{{/courseswindow}}</div>
             {{#courselist}}
-            <ul class="hnd-list">{{#rows}}{{> local_hnddashboard/course}}{{/rows}}</ul>
+            <ul class="hnd-list">{{#rows}}<li class="hnd-course">{{> local_hnddashboard/course}}</li>{{/rows}}</ul>
             {{^rows}}<p class="hnd-note">{{#str}}nocourses, local_hnddashboard{{/str}}</p>{{/rows}}
             {{#hasmore}}<details class="hnd-more"><summary>{{morelabel}}</summary>
-                <ul class="hnd-list">{{#more}}{{> local_hnddashboard/course}}{{/more}}</ul>
+                <ul class="hnd-list">{{#more}}<li class="hnd-course">{{> local_hnddashboard/course}}</li>{{/more}}</ul>
             </details>{{/hasmore}}
             {{/courselist}}
             {{#previouscourses}}<a class="btn btn-outline-secondary" href="{{.}}">{{#str}}previouscourses, local_hnddashboard{{/str}}</a>{{/previouscourses}}
@@ -102,7 +102,7 @@
             <div class="hnd-card-head"><h3>{{#str}}extras, local_hnddashboard{{/str}}</h3>{{{help.extras}}}</div>
             {{#sections}}<details{{#open}} open{{/open}}>
                 <summary><span class="hnd-section-title">{{title}}</span> <span class="hnd-chip hnd-tone-{{tone}}">{{summary}}</span></summary>
-                <ul class="hnd-list">{{#rows}}{{> local_hnddashboard/row}}{{/rows}}</ul>
+                <ul class="hnd-list">{{#rows}}<li class="hnd-row">{{> local_hnddashboard/row}}</li>{{/rows}}</ul>
                 {{#note}}<p class="hnd-note">{{.}}</p>{{/note}}
             </details>{{/sections}}
         </section>{{/extras}}
@@ -121,7 +121,7 @@
         </section>{{/signins}}
         {{#health}}<section class="hnd-card">
             <div class="hnd-card-head"><h3>{{#str}}health, local_hnddashboard{{/str}}</h3>{{{help.health}}}</div>
-            <ul class="hnd-list">{{#checks}}{{> local_hnddashboard/row}}{{/checks}}</ul>
+            <ul class="hnd-list">{{#checks}}<li class="hnd-row">{{> local_hnddashboard/row}}</li>{{/checks}}</ul>
         </section>{{/health}}
         {{#showintegrations}}<section class="hnd-card hnd-integrations">
             <div class="hnd-card-head"><h3>{{#str}}integrations, local_hnddashboard{{/str}}</h3></div>
