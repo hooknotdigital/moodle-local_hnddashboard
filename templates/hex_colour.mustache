@@ -30,5 +30,7 @@
     <input type="color" aria-label="{{label}}" value="{{swatch}}" {{#readonly}}disabled{{/readonly}} hidden>
 </div>
 {{#js}}
-require(['local_hnddashboard/appearance'], function(appearance) { appearance.initPickers(); });
+require(['local_hnddashboard/appearance'], function(appearance) {
+    appearance.initPickers();
+});
 {{/js}}
