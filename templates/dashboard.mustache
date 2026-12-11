@@ -1,0 +1,138 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_hnddashboard/dashboard
+    Workspace for the authenticated Moodle user.
+
+    @copyright  2026 Hooknot Digital
+    @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Example context (json):
+    {"title":"Learning","heading":"Good morning, Aisha","date":"Sunday, 6 December 2026","formurl":"#","sesskey":"abc","periods":[{"key":"week","name":"Week","pressed":"true"}],"showcourses":true,"courselist":{"rows":[],"hasmore":false} }
+}}
+<section class="hnd-workspace" aria-labelledby="hnd-title" data-hnd-mode="{{colourmode}}" data-hnd-role="{{view}}"{{#colourstyle}} style="{{colourstyle}}"{{/colourstyle}}>
+    <header class="hnd-banner">
+        <div>
+            <p class="hnd-eyebrow">{{title}}</p>
+            <h2 id="hnd-title">{{heading}}</h2>
+            <p class="hnd-time">{{date}}</p>
+        </div>
+        {{#isadmin}}<a class="btn btn-outline-secondary" href="{{settingsurl}}">{{#str}}configuration, local_hnddashboard{{/str}}</a>{{/isadmin}}
+    </header>
+    {{#preview}}<p class="hnd-note">{{#str}}preview, local_hnddashboard{{/str}}</p>{{/preview}}
+    <div class="hnd-toolbar">
+        {{#switch}}
+        <nav class="hnd-switch" aria-label="{{#str}}views, local_hnddashboard{{/str}}">
+            {{#views}}<a href="{{url}}" {{#selected}}aria-current="page"{{/selected}}>{{name}}</a>{{/views}}
+        </nav>
+        {{/switch}}
+        <form class="hnd-period" method="post" action="{{formurl}}">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <span aria-hidden="true">{{#str}}period, local_hnddashboard{{/str}}</span>
+            <div role="group" aria-label="{{#str}}periodlabel, local_hnddashboard{{/str}}">
+                {{#periods}}<button type="submit" name="period" value="{{key}}" aria-pressed="{{pressed}}">{{name}}</button>{{/periods}}
+            </div>
+        </form>
+    </div>
+    <div class="hnd-grid" data-hnd-cards>
+        {{#priority}}<section class="hnd-card hnd-priority">
+            <div class="hnd-priority-body">
+                <p class="hnd-eyebrow">{{eyebrow}} {{#chip}}<span class="hnd-chip hnd-tone-{{tone}}">{{chip}}</span>{{/chip}}</p>
+                <h3>{{name}}</h3>
+                <p>{{meta}}</p>
+            </div>
+            <div class="hnd-priority-actions">
+                <a class="btn btn-primary" href="{{url}}">{{cta}}</a>
+                {{#registerurl}}<a class="btn btn-outline-secondary" href="{{registerurl}}">{{registerlabel}}</a>{{/registerurl}}
+            </div>
+        </section>{{/priority}}
+        {{#agenda}}<section class="hnd-card hnd-agenda">
+            <div class="hnd-card-head"><h3>{{#str}}actions, local_hnddashboard{{/str}}</h3>{{{help.actions}}}<span class="hnd-window">{{window}}</span></div>
+            {{> local_hnddashboard/rows}}
+            {{^rows}}<p class="hnd-note">{{#str}}noactions, local_hnddashboard{{/str}}</p>{{/rows}}
+            {{#calendarurl}}<a class="hnd-all" href="{{.}}">{{#str}}fullcalendar, local_hnddashboard{{/str}}</a>{{/calendarurl}}
+        </section>{{/agenda}}
+        {{#showgrading}}<section class="hnd-card hnd-grading">
+            <div class="hnd-card-head"><h3>{{#str}}grading, local_hnddashboard{{/str}}</h3>{{{help.grading}}}</div>
+            {{#gradinglist}}
+            <ul class="hnd-list">{{#rows}}{{> local_hnddashboard/queue_row}}{{/rows}}</ul>
+            {{^rows}}<p class="hnd-note">{{#str}}nograding, local_hnddashboard{{/str}}</p>{{/rows}}
+            {{#hasmore}}<details class="hnd-more"><summary>{{morelabel}}</summary>
+                <ul class="hnd-list">{{#more}}{{> local_hnddashboard/queue_row}}{{/more}}</ul>
+            </details>{{/hasmore}}
+            {{/gradinglist}}
+        </section>{{/showgrading}}
+        {{#completionchart}}<section class="hnd-card hnd-completions">
+            <div class="hnd-card-head"><h3>{{#str}}completionchart, local_hnddashboard{{/str}}</h3>{{{help.completionchart}}}<span class="hnd-window">{{window}}</span></div>
+            {{#empty}}<p class="hnd-note">{{.}}</p>{{/empty}}
+            {{^empty}}{{> local_hnddashboard/completion_chart}}{{/empty}}
+        </section>{{/completionchart}}
+        {{#showcourses}}<section class="hnd-card" id="hnd-courses">
+            <div class="hnd-card-head"><h3>{{#str}}courses, local_hnddashboard{{/str}}</h3>{{{help.courses}}}{{#courseswindow}}<span class="hnd-window">{{.}}</span>{{/courseswindow}}</div>
+            {{#courselist}}
+            <ul class="hnd-list">{{#rows}}{{> local_hnddashboard/course}}{{/rows}}</ul>
+            {{^rows}}<p class="hnd-note">{{#str}}nocourses, local_hnddashboard{{/str}}</p>{{/rows}}
+            {{#hasmore}}<details class="hnd-more"><summary>{{morelabel}}</summary>
+                <ul class="hnd-list">{{#more}}{{> local_hnddashboard/course}}{{/more}}</ul>
+            </details>{{/hasmore}}
+            {{/courselist}}
+            {{#previouscourses}}<a class="btn btn-outline-secondary" href="{{.}}">{{#str}}previouscourses, local_hnddashboard{{/str}}</a>{{/previouscourses}}
+            {{#nextcourses}}<a class="btn btn-outline-secondary" href="{{.}}">{{#str}}nextcourses, local_hnddashboard{{/str}}</a>{{/nextcourses}}
+            {{#allcoursesurl}}<a class="hnd-all" href="{{.}}">{{#str}}morecourses, local_hnddashboard{{/str}}</a>{{/allcoursesurl}}
+        </section>{{/showcourses}}
+        {{#updates}}<section class="hnd-card hnd-updates">
+            <div class="hnd-card-head"><h3>{{#str}}updates, local_hnddashboard{{/str}}</h3>{{{help.updates}}}<span class="hnd-window">{{window}}</span></div>
+            {{#list}}{{> local_hnddashboard/rows}}{{/list}}
+        </section>{{/updates}}
+        {{#extras}}<section class="hnd-card hnd-extras">
+            <div class="hnd-card-head"><h3>{{#str}}extras, local_hnddashboard{{/str}}</h3>{{{help.extras}}}</div>
+            {{#sections}}<details{{#open}} open{{/open}}>
+                <summary><span class="hnd-section-title">{{title}}</span> <span class="hnd-chip hnd-tone-{{tone}}">{{summary}}</span></summary>
+                <ul class="hnd-list">{{#rows}}{{> local_hnddashboard/row}}{{/rows}}</ul>
+                {{#note}}<p class="hnd-note">{{.}}</p>{{/note}}
+            </details>{{/sections}}
+        </section>{{/extras}}
+        {{#signins}}<section class="hnd-card hnd-signins">
+            <div class="hnd-card-head"><h3>{{#str}}signins, local_hnddashboard{{/str}}</h3>{{{help.signins}}}<span class="hnd-window">{{window}}</span></div>
+            {{^available}}<p class="hnd-note">{{#str}}nolog, local_hnddashboard{{/str}}</p>{{/available}}
+            {{#available}}
+            {{^covered}}<p class="hnd-note">{{#str}}norecords, local_hnddashboard{{/str}}</p>{{/covered}}
+            {{#covered}}{{#totals}}<dl class="hnd-stats">
+                <div><dt>{{#str}}allaccounts, local_hnddashboard{{/str}}</dt><dd>{{count}}</dd></div>
+                <div class="hnd-stat-students"><dt>{{#str}}students, local_hnddashboard{{/str}}</dt><dd>{{students}}</dd></div>
+                <div class="hnd-stat-teachers"><dt>{{#str}}teachers, local_hnddashboard{{/str}}</dt><dd>{{teachers}}</dd></div>
+            </dl>{{/totals}}{{/covered}}
+            {{#trend}}{{> local_hnddashboard/signin_chart}}{{/trend}}
+            {{/available}}
+        </section>{{/signins}}
+        {{#health}}<section class="hnd-card">
+            <div class="hnd-card-head"><h3>{{#str}}health, local_hnddashboard{{/str}}</h3>{{{help.health}}}</div>
+            <ul class="hnd-list">{{#checks}}{{> local_hnddashboard/row}}{{/checks}}</ul>
+        </section>{{/health}}
+        {{#showintegrations}}<section class="hnd-card hnd-integrations">
+            <div class="hnd-card-head"><h3>{{#str}}integrations, local_hnddashboard{{/str}}</h3></div>
+            <p class="hnd-note">{{#str}}inventorynote, local_hnddashboard{{/str}}</p>
+            <details class="hnd-more"><summary>{{#str}}installedplugins, local_hnddashboard{{/str}}</summary>
+                <ul class="hnd-list">{{#integrations}}<li><strong>{{name}}</strong><small>{{status}}</small>
+                {{#url}}<a href="{{url}}">{{actionlabel}} · {{name}}</a>{{/url}}</li>{{/integrations}}</ul>
+            </details>
+        </section>{{/showintegrations}}
+    </div>
+</section>
+{{#js}}
+require(['local_hnddashboard/cards'], function(cards) { cards.init(); });
+{{/js}}

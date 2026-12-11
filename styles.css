@@ -1,0 +1,628 @@
+/*
+ * This file is part of Moodle - http://moodle.org/
+ *
+ * Moodle is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * Moodle is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ * Styles for Hooknot Dashboard.
+ *
+ * @package    local_hnddashboard
+ * @copyright  2026 Hooknot Digital
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+.hnd-workspace {
+    --hnd-accent: var(--bs-primary, var(--primary, #18635b));
+    --hnd-graphic: var(--hnd-accent);
+    /* Blue and orange stay apart for people who cannot tell red from green. */
+    --hnd-chart-line: #5d6873;
+    --hnd-student-line: #2a78d6;
+    --hnd-teacher-line: #c9541f;
+    /* Status colours: a background and a text colour that read well on any card. */
+    --hnd-danger: #fbe0dd;
+    --hnd-danger-text: #8f1d14;
+    --hnd-warn: #fbe7bf;
+    --hnd-warn-text: #6b4400;
+    --hnd-ok: #d6efde;
+    --hnd-ok-text: #14552d;
+    --hnd-ok-fill: #2e8b57;
+    --hnd-info: #dde8fb;
+    --hnd-info-text: #1f4484;
+    --hnd-neutral: #e6e9ec;
+    --hnd-neutral-text: #3f4a54;
+    --hnd-page-bg: var(--bs-body-bg, Canvas);
+    --hnd-card-bg: var(--hnd-page-bg);
+    --hnd-text: var(--bs-body-color, CanvasText);
+    --hnd-muted: var(--bs-secondary-color, var(--hnd-text));
+    --hnd-accent-bg: color-mix(in srgb, var(--hnd-accent) 12%, var(--hnd-card-bg));
+    --hnd-gradient-start: var(--hnd-accent-bg);
+    --hnd-gradient-end: var(--hnd-card-bg);
+    --hnd-banner-text: var(--hnd-text);
+    --hnd-banner-label: var(--hnd-banner-text);
+    --hnd-link: var(--bs-link-color, var(--primary, LinkText));
+    --hnd-button-bg: var(--hnd-accent);
+    --hnd-button-text: #fff;
+    --hnd-focus: var(--bs-emphasis-color, CanvasText);
+    --hnd-border: var(--bs-border-color, #bdc9cb);
+    /* Two columns from 42rem, one below. No container query: the right-to-left build drops it. */
+    --hnd-column: min(100%, max(20.5rem, calc(50% - .5rem)));
+    --hnd-banner-pad: clamp(.9rem, 2vw, 1.25rem) clamp(1rem, 3vw, 1.75rem);
+    --hnd-banner-title: clamp(1.4rem, 3vw, 1.9rem);
+    --hnd-card-pad: clamp(.9rem, 2vw, 1.4rem);
+    --hnd-priority-title: clamp(1.2rem, 3vw, 1.5rem);
+    --hnd-chart-height: clamp(12rem, 16vw, 15rem);
+    background-color: var(--hnd-page-bg);
+    color: var(--hnd-text);
+    width: 100%;
+    min-width: 0;
+    margin-block: 1rem;
+    overflow-wrap: anywhere;
+}
+.hnd-workspace .hnd-banner {
+    border: 1px solid var(--hnd-border);
+    border-inline-start: .32rem solid var(--hnd-graphic);
+    border-radius: .85rem;
+    padding: var(--hnd-banner-pad);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: center;
+    justify-content: space-between;
+    background: linear-gradient(120deg, var(--hnd-gradient-start), var(--hnd-gradient-end));
+    color: var(--hnd-banner-text);
+}
+.hnd-workspace .hnd-banner > div {
+    flex: 1 1 15rem;
+    min-width: 0;
+}
+.hnd-workspace .hnd-banner h2 {
+    font-size: var(--hnd-banner-title);
+    margin: .15em 0;
+}
+.hnd-workspace .hnd-eyebrow {
+    font-size: .9rem;
+    font-weight: 650;
+}
+.hnd-workspace .hnd-banner p,
+.hnd-workspace .hnd-note {
+    margin: 0;
+}
+.hnd-workspace .hnd-note,
+.hnd-workspace .hnd-list small {
+    font-size: .9rem;
+}
+.hnd-workspace .hnd-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(var(--hnd-column), 1fr));
+    align-items: start;
+    gap: 1rem;
+    margin-block: 1rem;
+}
+/* Set by the cards script: each card spans as many of these short rows as it is tall, so short cards leave no gap. */
+.hnd-workspace .hnd-grid[data-hnd-packed] {
+    grid-auto-rows: 4px;
+    row-gap: 0;
+    margin-block-end: 0;
+}
+.hnd-workspace .hnd-card {
+    background: var(--hnd-card-bg);
+    min-width: 0;
+    border: 1px solid var(--hnd-border);
+    border-radius: .85rem;
+    padding: var(--hnd-card-pad);
+}
+.hnd-workspace .hnd-card > :last-child {
+    margin-block-end: 0;
+}
+/* Card heading, help button and the period the card covers. */
+.hnd-workspace .hnd-card-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .1rem .35rem;
+    margin-block-end: .5rem;
+}
+.hnd-workspace .hnd-card h3 {
+    font-size: 1.15rem;
+    margin: 0;
+}
+.hnd-workspace .hnd-window {
+    margin-inline-start: auto;
+    font-size: .85rem;
+    color: var(--hnd-muted);
+}
+.hnd-workspace .hnd-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.hnd-workspace .hnd-list li {
+    padding-block: .6rem;
+}
+.hnd-workspace .hnd-list li + li,
+.hnd-workspace .hnd-more[open] > .hnd-list {
+    border-top: 1px solid var(--hnd-border);
+}
+.hnd-workspace .hnd-list :is(small, li > strong) {
+    display: block;
+}
+
+/* One line of a list: date, text, status. */
+.hnd-workspace .hnd-row {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+}
+.hnd-workspace .hnd-row-text {
+    flex: 1;
+    min-width: 0;
+}
+.hnd-workspace .hnd-row-title {
+    display: flex;
+    align-items: baseline;
+    gap: .5rem;
+}
+.hnd-workspace .hnd-row-title .hnd-chip {
+    margin-inline-start: auto;
+}
+.hnd-workspace .hnd-date {
+    display: grid;
+    flex: none;
+    justify-items: center;
+    width: 2.75rem;
+    padding-block: .3rem;
+    border-radius: .5rem;
+    font-size: .75rem;
+    line-height: 1.15;
+}
+.hnd-workspace .hnd-date strong {
+    font-size: 1.1rem;
+}
+.hnd-workspace .hnd-chip {
+    flex: none;
+    display: inline-block;
+    max-width: 45%;
+    padding: .15rem .6rem;
+    border-radius: 1rem;
+    font-size: .82rem;
+    font-weight: 600;
+    line-height: 1.35;
+}
+.hnd-workspace .hnd-tone-danger {
+    background: var(--hnd-danger);
+    color: var(--hnd-danger-text);
+}
+.hnd-workspace .hnd-tone-warn {
+    background: var(--hnd-warn);
+    color: var(--hnd-warn-text);
+}
+.hnd-workspace .hnd-tone-ok {
+    background: var(--hnd-ok);
+    color: var(--hnd-ok-text);
+}
+.hnd-workspace .hnd-tone-info {
+    background: var(--hnd-info);
+    color: var(--hnd-info-text);
+}
+.hnd-workspace .hnd-tone-neutral {
+    background: var(--hnd-neutral);
+    color: var(--hnd-neutral-text);
+}
+.hnd-workspace .hnd-priority .hnd-chip {
+    box-shadow: inset 0 0 0 1px;
+}
+.hnd-workspace .hnd-new {
+    flex: none;
+    font-size: .78rem;
+    font-weight: 700;
+}
+.hnd-workspace .hnd-new::before {
+    content: "";
+    display: inline-block;
+    width: .5rem;
+    height: .5rem;
+    margin-inline-end: .25rem;
+    border-radius: 50%;
+    background: var(--hnd-graphic);
+}
+
+/* Lists that are one click away. */
+.hnd-workspace summary {
+    cursor: pointer;
+    padding-block: .45rem;
+}
+.hnd-workspace .hnd-more > summary {
+    font-size: .9rem;
+    color: var(--hnd-muted);
+}
+.hnd-workspace .hnd-extras details + details {
+    border-top: 1px solid var(--hnd-border);
+}
+.hnd-workspace .hnd-extras summary {
+    padding-block: .6rem;
+}
+.hnd-workspace .hnd-extras summary .hnd-section-title {
+    margin-inline-end: .35rem;
+}
+.hnd-workspace .hnd-extras .hnd-list {
+    padding-inline-start: 1rem;
+}
+.hnd-workspace .hnd-all {
+    display: inline-block;
+    margin-block-start: .5rem;
+}
+
+/* Progress bars, used for courses and for the grading list. */
+.hnd-workspace .hnd-progress {
+    display: flex;
+    gap: .75rem;
+    align-items: center;
+    margin-block: .2rem;
+}
+.hnd-workspace .hnd-track {
+    display: block;
+    flex: 1;
+    min-width: 0;
+    height: .5rem;
+    border-radius: .25rem;
+    background: var(--hnd-accent-bg);
+    overflow: hidden;
+}
+.hnd-workspace .hnd-track > span {
+    display: block;
+    height: 100%;
+    border-radius: .25rem;
+}
+.hnd-workspace .hnd-fill-accent {
+    background: var(--hnd-graphic);
+}
+.hnd-workspace .hnd-fill-ok {
+    background: var(--hnd-ok-fill);
+}
+.hnd-workspace .hnd-progress-text {
+    font-size: .9rem;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Workspace links and the period control. */
+.hnd-workspace .hnd-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem 1rem;
+    align-items: center;
+    justify-content: space-between;
+    margin-block: .85rem;
+}
+.hnd-workspace .hnd-switch {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem;
+}
+.hnd-workspace .hnd-switch a {
+    padding: .5rem .75rem;
+}
+.hnd-workspace .hnd-switch [aria-current] {
+    border-bottom: .2rem solid var(--hnd-graphic);
+    font-weight: bold;
+}
+.hnd-workspace .hnd-period {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .35rem .65rem;
+    align-items: center;
+    margin-inline-start: auto;
+}
+.hnd-workspace .hnd-period > div {
+    display: flex;
+    border: 1px solid var(--hnd-border);
+    border-radius: .6rem;
+    background: var(--hnd-card-bg);
+    padding: .2rem;
+    gap: .15rem;
+}
+.hnd-workspace .hnd-period button {
+    min-height: 2.25rem;
+    padding: .25rem .8rem;
+    border: 0;
+    border-radius: .45rem;
+    background: transparent;
+    color: var(--hnd-text);
+    font: inherit;
+    white-space: nowrap;
+}
+.hnd-workspace .hnd-period button:hover {
+    background: var(--hnd-accent-bg);
+}
+.hnd-workspace .hnd-period button[aria-pressed="true"] {
+    background: var(--hnd-button-bg);
+    color: var(--hnd-button-text);
+    font-weight: 600;
+}
+
+/* Sign-in totals. The short lines match the chart below. */
+.hnd-workspace .hnd-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem 2rem;
+    margin-block: .5rem .75rem;
+}
+.hnd-workspace .hnd-stats > div {
+    border-inline-start: .25rem solid var(--hnd-chart-line);
+    padding-inline-start: .65rem;
+}
+.hnd-workspace .hnd-stats > .hnd-stat-students {
+    border-color: var(--hnd-student-line);
+}
+.hnd-workspace .hnd-stats > .hnd-stat-teachers {
+    border-color: var(--hnd-teacher-line);
+}
+.hnd-workspace .hnd-stats dt {
+    font-size: .9rem;
+    font-weight: normal;
+    color: var(--hnd-muted);
+}
+.hnd-workspace .hnd-stats dd {
+    margin: 0;
+    font-size: 1.6rem;
+    font-weight: 600;
+    line-height: 1.2;
+}
+.hnd-workspace .hnd-chart {
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+}
+
+/* Completed activities: the total, then a bar for each day or week. */
+.hnd-workspace .hnd-figure {
+    margin-block: .25rem .5rem;
+}
+.hnd-workspace .hnd-figure strong {
+    font-size: 1.9rem;
+    font-weight: 600;
+    line-height: 1;
+}
+.hnd-workspace .hnd-bars {
+    display: flex;
+    gap: 2px;
+}
+.hnd-workspace .hnd-bar {
+    flex: 1 1 0;
+    min-width: 0;
+    text-align: center;
+}
+.hnd-workspace .hnd-bar-space {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    height: 6rem;
+    border-bottom: 1px solid var(--hnd-border);
+}
+.hnd-workspace .hnd-bar-value {
+    font-size: .85rem;
+    font-weight: 600;
+    line-height: 1.5;
+}
+.hnd-workspace .hnd-bar-mark {
+    width: 70%;
+    max-width: 1.5rem;
+    flex: 0 1 auto;
+    border-radius: 4px 4px 0 0;
+    background: var(--hnd-graphic);
+}
+.hnd-workspace .hnd-bar-name {
+    display: block;
+    padding-block-start: .25rem;
+    font-size: .8rem;
+    color: var(--hnd-muted);
+}
+.hnd-workspace .hnd-values {
+    width: 100%;
+    border-collapse: collapse;
+}
+.hnd-workspace .hnd-values :is(th, td) {
+    text-align: start;
+    padding: .25rem .4rem;
+    border-bottom: 1px solid var(--hnd-border);
+}
+.hnd-workspace .hnd-values caption {
+    caption-side: top;
+    color: inherit;
+}
+
+.hnd-workspace .hnd-priority,
+.hnd-workspace .hnd-grid:not(:has(> .hnd-priority)) > :last-child:nth-child(odd),
+.hnd-workspace .hnd-grid:has(> .hnd-priority) > :last-child:nth-child(even) {
+    grid-column: 1 / -1;
+}
+.hnd-workspace .hnd-grid[data-hnd-packed] > :last-child:not(:only-child, .hnd-priority, .hnd-priority + *) {
+    grid-column: auto;
+}
+.hnd-workspace .hnd-priority {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem 1rem;
+    align-items: center;
+    justify-content: space-between;
+    background: linear-gradient(115deg, var(--hnd-accent-bg), var(--hnd-card-bg));
+    border-inline-start: .25rem solid var(--hnd-graphic);
+}
+.hnd-workspace .hnd-priority-body {
+    flex: 1 1 18rem;
+    min-width: 0;
+}
+.hnd-workspace .hnd-priority-body > * {
+    margin-block: 0 .25rem;
+}
+.hnd-workspace .hnd-priority-body > :last-child {
+    margin-block-end: 0;
+}
+.hnd-workspace .hnd-card.hnd-priority h3 {
+    font-size: var(--hnd-priority-title);
+}
+.hnd-workspace .hnd-priority-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+.hnd-workspace .hnd-priority .btn {
+    white-space: normal;
+    max-width: 100%;
+}
+.hnd-workspace .hnd-priority .btn-outline-secondary {
+    color: var(--hnd-link);
+    border-color: var(--hnd-border);
+    background: var(--hnd-card-bg);
+}
+.hnd-workspace .hnd-secondary-link {
+    display: block;
+    margin-block-start: .25rem;
+}
+
+.hnd-workspace[data-hnd-mode="preset"] {
+    --hnd-accent: #126457;
+    --hnd-gradient-start: #124d45;
+    --hnd-gradient-end: var(--hnd-accent);
+    --hnd-banner-text: #fff;
+}
+.hnd-workspace[data-hnd-mode="preset"][data-hnd-role="teacher"] {
+    --hnd-accent: #275692;
+    --hnd-gradient-start: #183755;
+}
+.hnd-workspace[data-hnd-mode="preset"][data-hnd-role="admin"] {
+    --hnd-accent: #674c88;
+    --hnd-gradient-start: #423358;
+}
+.hnd-workspace .hnd-banner h2 {
+    color: var(--hnd-banner-text);
+}
+.hnd-workspace .hnd-banner .hnd-eyebrow {
+    color: var(--hnd-banner-label);
+}
+.hnd-workspace .hnd-card h3 {
+    color: var(--hnd-text);
+}
+.hnd-workspace .hnd-card small,
+.hnd-workspace .hnd-note {
+    color: var(--hnd-muted);
+}
+.hnd-workspace a:not(.btn) {
+    color: var(--hnd-link);
+    text-decoration: underline;
+}
+.hnd-workspace .btn-primary,
+.hnd-workspace .hnd-banner .btn {
+    background: var(--hnd-button-bg);
+    border-color: var(--hnd-button-bg);
+    color: var(--hnd-button-text);
+}
+.hnd-workspace .btn-primary:hover,
+.hnd-workspace .hnd-banner .btn:hover {
+    text-decoration: underline;
+}
+.hnd-workspace :is(a, button, summary, [tabindex]):focus-visible {
+    outline: 3px solid var(--hnd-focus);
+    outline-offset: 2px;
+}
+.hnd-palette-preview .hnd-card {
+    margin-block: .6rem;
+}
+.hnd-palette-preview .hnd-preview-chart {
+    display: inline-block;
+    width: 2rem;
+    border-top: 3px solid var(--hnd-chart-line);
+}
+.hnd-preview-warning {
+    margin-block: .5rem;
+}
+
+.hnd-colour-field {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    min-width: 0;
+}
+.hnd-colour-field input[type="text"] {
+    width: 8em;
+    max-width: 65%;
+}
+.hnd-colour-field input[type="color"] {
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: .2rem;
+    border: 1px solid var(--bs-border-color, #a1aab0);
+    border-radius: .4rem;
+    cursor: pointer;
+}
+
+/* Boost's form row gutters extend past the padded admin region on narrow phones. */
+@media (max-width: 575.98px) {
+    #adminsettings .form-item.row:has([name^="s_local_hnddashboard_"]),
+    #adminsettings:has([name="s_local_hnddashboard_colourmode"]) .settingsform > .row {
+        margin-inline: 0;
+    }
+}
+
+@media (forced-colors: active) {
+    .hnd-workspace :is(.hnd-chip, .hnd-date, .hnd-track) {
+        border: 1px solid;
+    }
+    .hnd-workspace :is(.hnd-track > span, .hnd-bar-mark, .hnd-new::before) {
+        forced-color-adjust: none;
+        background: Highlight;
+    }
+    .hnd-workspace .hnd-period button[aria-pressed="true"] {
+        forced-color-adjust: none;
+        background: Highlight;
+        color: HighlightText;
+    }
+}
+
+.hnd-signin-trend .hnd-chart {
+    position: relative;
+    height: var(--hnd-chart-height);
+}
+.hnd-signin-trend .hnd-chart[hidden] {
+    display: none;
+}
+.hnd-signin-trend canvas {
+    max-width: 100%;
+}
+.hnd-signin-trend canvas:focus-visible {
+    outline: 2px solid var(--hnd-focus);
+    outline-offset: 2px;
+}
+.hnd-table-scroll {
+    max-width: 100%;
+    overflow-x: auto;
+}
+[data-bs-theme="dark"] .hnd-workspace {
+    --hnd-chart-line: #a9b3bd;
+    --hnd-student-line: #5b98ea;
+    --hnd-teacher-line: #e07a45;
+    --hnd-danger: #54201b;
+    --hnd-danger-text: #ffcdc7;
+    --hnd-warn: #4a360c;
+    --hnd-warn-text: #ffdf9e;
+    --hnd-ok: #153f27;
+    --hnd-ok-text: #b4ebc8;
+    --hnd-ok-fill: #4fb37c;
+    --hnd-info: #1e3763;
+    --hnd-info-text: #cfdeff;
+    --hnd-neutral: #3a424a;
+    --hnd-neutral-text: #e2e7eb;
+}
+[data-bs-theme="dark"] .hnd-workspace:not([data-hnd-mode="custom"]) {
+    --hnd-graphic: color-mix(in srgb, var(--hnd-accent) 42%, #fff);
+}
