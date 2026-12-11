@@ -38,7 +38,7 @@ Switching that setting off brings back the Moodle Dashboard. Uninstalling the pl
 
 ## Optional plugins
 
-The dashboard reads H5P and BigBlueButton from Moodle itself. It also reads Attendance, Custom certificate, Zoom, Checklist, Completion Progress, Questionnaire and Level Up XP when they are installed. Questionnaire and Custom certificate are read on Moodle 5.0 and later, and the others on every supported version. A plugin that is missing, switched off, too old or failing is left out, and the rest of the page still loads. The administrator page lists each one and its status.
+The dashboard reads H5P and BigBlueButton from Moodle itself. It also reads [Attendance](https://marketplace.moodle.com/plugins/mod_attendance), [Custom certificate](https://marketplace.moodle.com/plugins/mod_customcert), [Zoom meeting](https://marketplace.moodle.com/plugins/mod_zoom), [Checklist](https://marketplace.moodle.com/plugins/mod_checklist), [Completion Progress](https://marketplace.moodle.com/plugins/block_completion_progress), [Questionnaire](https://marketplace.moodle.com/plugins/mod_questionnaire) and [Level Up XP](https://marketplace.moodle.com/plugins/block_xp) when they are installed. Questionnaire and Custom certificate are read on Moodle 5.0 and later, and the others on every supported version. A plugin that is missing, switched off, too old or failing is left out, and the rest of the page still loads. The administrator page lists each one and its status.
 
 A BigBlueButton room that stays open for weeks is listed as a live class on its first day only, so it does not stand above real deadlines all term.
 
