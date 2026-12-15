@@ -22,7 +22,7 @@
     @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
 
     Example context (json):
-    {"title":"Learning","heading":"Good morning, Aisha","date":"Sunday, 6 December 2026","formurl":"#","sesskey":"abc","periods":[{"key":"week","name":"Week","pressed":"true"}],"showcourses":true,"courselist":{"rows":[],"hasmore":false} }
+    {"title":"Learning","heading":"Good morning, Aisha","date":"Sunday, 6 December 2026","formurl":"#","sesskey":"abc","periods":[{"key":"week","name":"Week","pressed":"true"}],"canarrange":true,"arrangeurl":"#","cards":[{"showcourses":true,"courselist":{"rows":[],"hasmore":false} } ] }
 }}
 <section class="hnd-workspace" aria-labelledby="hnd-title" data-hnd-mode="{{colourmode}}" data-hnd-role="{{view}}"{{#colourstyle}} style="{{colourstyle}}"{{/colourstyle}}>
     <header class="hnd-banner">
@@ -40,6 +40,7 @@
             {{#views}}<a href="{{url}}" {{#selected}}aria-current="page"{{/selected}}>{{name}}</a>{{/views}}
         </nav>
         {{/switch}}
+        {{^arranging}}
         <form class="hnd-period" method="post" action="{{formurl}}">
             <input type="hidden" name="sesskey" value="{{sesskey}}">
             <span aria-hidden="true">{{#str}}period, local_hnddashboard{{/str}}</span>
@@ -47,8 +48,17 @@
                 {{#periods}}<button type="submit" name="period" value="{{key}}" aria-pressed="{{pressed}}">{{name}}</button>{{/periods}}
             </div>
         </form>
+        {{#canarrange}}<a class="btn btn-outline-secondary" href="{{arrangeurl}}">{{#str}}arrange, local_hnddashboard{{/str}}</a>{{/canarrange}}
+        {{/arranging}}
     </div>
-    <div class="hnd-grid" data-hnd-cards>
+    {{#arranging}}{{> local_hnddashboard/arrange_bar}}{{/arranging}}
+    <div class="hnd-grid" data-hnd-cards{{#arranging}} data-hnd-arrange="{{view}}"{{/arranging}}>
+        {{#cards}}
+        {{#cardkey}}<div class="hnd-slot{{#cardwide}} hnd-slot-wide{{/cardwide}}" id="hnd-card-{{cardkey}}" data-hnd-card="{{cardkey}}">
+        {{> local_hnddashboard/card_tools}}
+        <div class="hnd-slot-body" inert>
+        {{#cardempty}}<p class="hnd-card hnd-note">{{#str}}arrangeempty, local_hnddashboard{{/str}}</p>{{/cardempty}}
+        {{/cardkey}}
         {{#priority}}<section class="hnd-card hnd-priority">
             <div class="hnd-priority-body">
                 <p class="hnd-eyebrow">{{eyebrow}} {{#chip}}<span class="hnd-chip hnd-tone-{{tone}}">{{chip}}</span>{{/chip}}</p>
@@ -131,6 +141,14 @@
                 {{#url}}<a href="{{url}}">{{actionlabel}} · {{name}}</a>{{/url}}</li>{{/integrations}}</ul>
             </details>
         </section>{{/showintegrations}}
+        {{#single}}<section class="hnd-card hnd-single">
+            <div class="hnd-card-head"><h3>{{title}}</h3><span class="hnd-chip hnd-tone-{{tone}}">{{summary}}</span></div>
+            {{> local_hnddashboard/rows}}
+            {{#note}}<p class="hnd-note">{{.}}</p>{{/note}}
+        </section>{{/single}}
+        {{#cardkey}}</div></div>{{/cardkey}}
+        {{/cards}}
+        {{#nocards}}<p class="hnd-card hnd-note">{{#str}}arrangenocards, local_hnddashboard{{/str}}</p>{{/nocards}}
     </div>
 </section>
 {{#js}}

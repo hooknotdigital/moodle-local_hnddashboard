@@ -70,18 +70,23 @@ final class dashboard {
         $zone = \core_date::get_user_timezone_object($USER);
         $period = new period(period::saved(), $now, $view === 'admin' ? \core_date::get_server_timezone_object() : $zone);
         $data = self::page($config, $views, $view, $period, $zone);
+        $layout = layout::for_view($view);
         if ($view === 'admin') {
-            return $data + self::admin($config, $period);
+            return $data + self::admin($layout, $period);
         }
 
         $courses = $byview[$view];
-        if (!empty($config->showcourses)) {
-            $data += self::courses($courses, $view, $coursepage, $period, !empty($config->showcompletionprogress));
+        $teaching = $view === 'teacher';
+        // The overviews of Completion Progress are read with the course list, and teachers can see them without it.
+        $overviews = $teaching && $layout->wants('completionprogress');
+        if (!empty($config->showcourses) && ($layout->wants('courses') || $overviews)) {
+            $tracked = $teaching ? $overviews : !empty($config->showcompletionprogress);
+            $data += self::courses($courses, $view, $coursepage, $period, $tracked);
         }
-        if ($view === 'student' && !empty($config->showcompletionchart)) {
+        if ($layout->wants('completionchart')) {
             $data['completionchart'] = role_chart::completions($courses, $period);
         }
-        if ($view === 'teacher' && !empty($config->showgrading)) {
+        if ($layout->wants('grading')) {
             $data['showgrading'] = true;
             $data['assignments'] = self::grading($courses, $period);
             if (!empty($config->showgradingchart) && ($chart = role_chart::grading($data['assignments']))) {
@@ -89,17 +94,18 @@ final class dashboard {
             }
             $data['gradinglist'] = row::split($chart['rows'] ?? $data['assignments'], self::GRADING_VISIBLE);
         }
-        $data += self::optional($config, $courses, $view, $period);
+        $data += self::optional($config, $layout, $courses, $period);
         if (
-            !empty($config->showupdates) && ($updates = integrations::guard(
+            $layout->wants('updates') && ($updates = integrations::guard(
                 'recent_updates',
                 static fn() => recent_updates::card($courses, $view, $period, $config, $recordvisit)
             ))
         ) {
             $data['updates'] = $updates;
         }
-        $data = array_merge($data, self::upcoming($config, $courses, $view, $period, $data['questionnaire'] ?? []));
-        $data['extras'] = extras::card($data, $view === 'teacher');
+        $data = array_merge($data, self::upcoming($config, $layout, $courses, $period, $data['questionnaire'] ?? []));
+        $data['extras'] = extras::card($data, $teaching, $layout->apart());
+        $data['sections'] = extras::sections($data, $teaching);
         return $data;
     }
 
@@ -198,22 +204,22 @@ final class dashboard {
     /**
      * Site administration cards.
      *
-     * @param \stdClass $config Plugin configuration object.
+     * @param layout $layout Layout of the page.
      * @param period $period Chosen period.
      * @return array
      */
-    private static function admin(\stdClass $config, period $period): array {
+    private static function admin(layout $layout, period $period): array {
         $data = [
             'isadmin' => true,
             'settingsurl' => (new url('/admin/settings.php', ['section' => 'local_hnddashboard']))->out(false),
         ];
-        if (!empty($config->showsignins)) {
+        if ($layout->wants('signins')) {
             $data['signins'] = site_activity::summary($period);
         }
-        if (!empty($config->showhealth)) {
+        if ($layout->wants('health')) {
             $data['health'] = ['checks' => site_health::checks()];
         }
-        if (!empty($config->showintegrations)) {
+        if ($layout->wants('integrations')) {
             $data['showintegrations'] = true;
             $data['integrations'] = integrations::inventory();
         }
@@ -303,14 +309,15 @@ final class dashboard {
      * Read the optional activities and plugins that are switched on.
      *
      * @param \stdClass $config Plugin configuration object.
+     * @param layout $layout Layout of the page.
      * @param array $courses Course records keyed by course ID.
-     * @param string $view Active workspace key.
      * @param period $period Chosen period.
      * @return array Data for each source that has something to show.
      */
-    private static function optional(\stdClass $config, array $courses, string $view, period $period): array {
+    private static function optional(\stdClass $config, layout $layout, array $courses, period $period): array {
         global $USER;
         $now = $period->now;
+        $view = $layout->view;
         $sources = [
             'attendance' => ['mod_attendance', static fn() => attendance::card($courses, $view, $now, $period->since)],
             'h5p' => ['mod_h5pactivity', static fn() => h5p::summary($courses, $view)],
@@ -322,7 +329,10 @@ final class dashboard {
         }
         $data = [];
         foreach ($sources as $key => [$component, $read]) {
-            if (!empty($config->{'show' . $key})) {
+            // Questionnaires that close soon are also listed under Coming up.
+            $listed = $key === 'questionnaire' && $view === 'student'
+                && !empty($config->showquestionnaire) && $layout->wants('actions');
+            if ($layout->wants($key) || $listed) {
                 $result = integrations::guard($component, $read);
                 if ($result || $key === 'certificates') {
                     $data[$key] = $result;
@@ -336,28 +346,31 @@ final class dashboard {
      * The next thing to do, and the list of what follows it.
      *
      * @param \stdClass $config Plugin configuration object.
+     * @param layout $layout Layout of the page.
      * @param array $courses Course records keyed by course ID.
-     * @param string $view Active workspace key.
      * @param period $period Chosen period.
      * @param array $questionnaire Questionnaire card, if there is one.
      * @return array
      */
     private static function upcoming(
         \stdClass $config,
+        layout $layout,
         array $courses,
-        string $view,
         period $period,
         array $questionnaire
     ): array {
         $now = $period->now;
+        $view = $layout->view;
+        $wantspriority = $layout->wants('priority');
+        $wantslist = $layout->wants('actions');
         // The next thing to do stays in view for a week, even when the list is set to a single day.
         $until = max($period->until, $now + WEEKSECS);
-        $wantactions = !empty($config->showactions) || !empty($config->showpriority);
+        $wantactions = $wantspriority || ($wantslist && !empty($config->showactions));
         $actions = $wantactions
             ? integrations::guard('core_calendar', static fn() => deadlines::between($courses, $now, $until))
             : [];
-        $meetings = self::meetings($config, $courses, $view, $now, $until);
-        $checklist = !empty($config->showchecklist)
+        $meetings = $wantspriority || $wantslist ? self::meetings($config, $courses, $view, $now, $until) : [];
+        $checklist = !empty($config->showchecklist) && ($wantspriority || $wantslist || $layout->wants('checklist'))
             ? integrations::guard('mod_checklist', static fn() => checklist::summary($courses, $view, $now, $until))
             : [];
         $checkitem = $checklist['priority'] ?? null;
@@ -379,7 +392,7 @@ final class dashboard {
         $capped = $full(array_column($actions, 'sorttime'), deadlines::LIMIT)
             || $full(array_column($meetings, 'start'), self::MEETINGS_LIMIT);
         $data = [];
-        if (!empty($config->showpriority)) {
+        if ($wantspriority) {
             $data['priority'] = self::priority($actions, $meetings, $checkitem, $period);
             if (!$data['priority']) {
                 unset($data['priority']);
@@ -393,7 +406,7 @@ final class dashboard {
             $data['meetings'] = $meetings;
         }
         $showlist = !empty($config->showactions);
-        if (!$showlist && !$meetings) {
+        if (!$wantslist || (!$showlist && !$meetings)) {
             return $data;
         }
         $agenda = agenda::card(

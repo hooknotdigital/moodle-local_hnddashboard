@@ -27,6 +27,7 @@ namespace local_hnddashboard;
 use core_privacy\local\metadata\collection;
 use core_privacy\local\request\writer;
 use core_privacy\tests\provider_testcase;
+use local_hnddashboard\local\layout;
 use local_hnddashboard\local\period;
 use local_hnddashboard\local\recent_updates;
 use local_hnddashboard\privacy\provider;
@@ -50,6 +51,9 @@ final class privacy_test extends provider_testcase {
             recent_updates::PREF_PREFIX . 'student',
             recent_updates::PREF_PREFIX . 'teacher',
             period::PREFERENCE,
+            layout::PREF_PREFIX . 'student',
+            layout::PREF_PREFIX . 'teacher',
+            layout::PREF_PREFIX . 'admin',
         ], $names);
     }
 
@@ -75,6 +79,7 @@ final class privacy_test extends provider_testcase {
         set_user_preference(recent_updates::PREF_PREFIX . 'teacher', $teachervisit, $alice->id);
         set_user_preference(recent_updates::PREF_PREFIX . 'student', $studentvisit, $bob->id);
         set_user_preference(period::PREFERENCE, 'month', $alice->id);
+        set_user_preference(layout::PREF_PREFIX . 'teacher', 'courses,-updates', $alice->id);
         set_user_preference('other_plugin_flag', 'keep', $alice->id);
 
         writer::reset();
@@ -86,6 +91,9 @@ final class privacy_test extends provider_testcase {
         $this->assertStringContainsString('Teaching dashboard', $exported[recent_updates::PREF_PREFIX . 'teacher']->description);
 
         $this->assertSame('Month', $exported[period::PREFERENCE]->value);
+        $this->assertSame('courses,-updates', $exported[layout::PREF_PREFIX . 'teacher']->value);
+        $this->assertStringContainsString('Teaching dashboard', $exported[layout::PREF_PREFIX . 'teacher']->description);
+        $this->assertArrayNotHasKey(layout::PREF_PREFIX . 'student', $exported);
 
         // Uninstalling removes the dashboard's preferences for every user and keeps the others.
         $this->assertTrue(xmldb_local_hnddashboard_uninstall());

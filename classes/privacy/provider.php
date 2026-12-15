@@ -27,11 +27,12 @@ namespace local_hnddashboard\privacy;
 use core_privacy\local\metadata\collection;
 use core_privacy\local\request\transform;
 use core_privacy\local\request\writer;
+use local_hnddashboard\local\layout;
 use local_hnddashboard\local\period;
 use local_hnddashboard\local\recent_updates;
 
 /**
- * Declares the two kinds of user preference the dashboard stores: the last visit to each page and the chosen period.
+ * Declares the user preferences the dashboard stores: the last visit to each page, the chosen period and the arranged cards.
  */
 final class provider implements
     \core_privacy\local\metadata\provider,
@@ -46,6 +47,9 @@ final class provider implements
         $collection->add_user_preference(recent_updates::PREF_PREFIX . 'student', 'privacy:metadata:visitstudent');
         $collection->add_user_preference(recent_updates::PREF_PREFIX . 'teacher', 'privacy:metadata:visitteacher');
         $collection->add_user_preference(period::PREFERENCE, 'privacy:metadata:period');
+        foreach (layout::views() as $view) {
+            $collection->add_user_preference(layout::PREF_PREFIX . $view, 'privacy:metadata:layout' . $view);
+        }
         return $collection;
     }
 
@@ -75,6 +79,17 @@ final class provider implements
                 period::valid($choice) ? get_string('period' . $choice, 'local_hnddashboard') : $choice,
                 get_string('privacy:metadata:period', 'local_hnddashboard')
             );
+        }
+        foreach (layout::views() as $view) {
+            $layout = get_user_preferences(layout::PREF_PREFIX . $view, null, $userid);
+            if ($layout !== null) {
+                writer::export_user_preference(
+                    'local_hnddashboard',
+                    layout::PREF_PREFIX . $view,
+                    $layout,
+                    get_string('privacy:metadata:layout' . $view, 'local_hnddashboard')
+                );
+            }
         }
     }
 }

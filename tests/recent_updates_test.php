@@ -290,7 +290,7 @@ final class recent_updates_test extends \advanced_testcase {
         $SESSION = new \stdClass();
         dashboard::for_user('student');
         $collection = provider::get_metadata(new \core_privacy\local\metadata\collection('local_hnddashboard'));
-        $this->assertCount(3, $collection->get_collection());
+        $this->assertCount(6, $collection->get_collection());
         \core_privacy\local\request\writer::reset();
         provider::export_user_preferences((int)$student->id);
         $prefs = \core_privacy\local\request\writer::with_context(\context_system::instance())

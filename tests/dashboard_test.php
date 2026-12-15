@@ -24,7 +24,9 @@
 
 namespace local_hnddashboard;
 
+use local_hnddashboard\local\cards;
 use local_hnddashboard\local\dashboard;
+use local_hnddashboard\local\layout;
 use local_hnddashboard\local\period;
 use local_hnddashboard\local\site_activity;
 
@@ -37,6 +39,16 @@ use local_hnddashboard\local\site_activity;
  * @covers \local_hnddashboard\local\site_activity
  */
 final class dashboard_test extends \advanced_testcase {
+    /**
+     * Page data as the template receives it, in the standard layout.
+     *
+     * @param array $data Data from dashboard::for_user().
+     * @return array
+     */
+    private static function arranged(array $data): array {
+        return cards::arrange($data, new layout($data['view'], get_config('local_hnddashboard')), false);
+    }
+
     public function test_each_workspace_only_lists_its_own_courses(): void {
         $this->resetAfterTest();
         $gen = $this->getDataGenerator();
@@ -159,7 +171,7 @@ final class dashboard_test extends \advanced_testcase {
         $none = dashboard::for_user('teacher');
         $this->assertSame([], $none['assignments']);
         $this->assertArrayNotHasKey('gradingchart', $none);
-        $nonehtml = $renderer->render_from_template('local_hnddashboard/dashboard', $none);
+        $nonehtml = $renderer->render_from_template('local_hnddashboard/dashboard', self::arranged($none));
         $this->assertStringContainsString(get_string('nograding', 'local_hnddashboard'), $nonehtml);
         $this->assertStringNotContainsString('hnd-track', $nonehtml);
 
@@ -177,7 +189,7 @@ final class dashboard_test extends \advanced_testcase {
         $this->assertNull($uncounted['assignments'][0]['count']);
         $this->assertSame(get_string('opengrading', 'local_hnddashboard'), $uncounted['assignments'][0]['status']);
         $this->assertArrayNotHasKey('gradingchart', $uncounted);
-        $uncountedhtml = $renderer->render_from_template('local_hnddashboard/dashboard', $uncounted);
+        $uncountedhtml = $renderer->render_from_template('local_hnddashboard/dashboard', self::arranged($uncounted));
         $this->assertStringContainsString('Allocated queue', $uncountedhtml);
         $this->assertStringContainsString(get_string('opengrading', 'local_hnddashboard'), $uncountedhtml);
         $this->assertStringNotContainsString(get_string('nograding', 'local_hnddashboard'), $uncountedhtml);
@@ -212,7 +224,7 @@ final class dashboard_test extends \advanced_testcase {
         $this->assertTrue($some['gradingchart']['rows'][1]['known']);
         $this->assertFalse($some['gradingchart']['rows'][2]['known']);
         $this->assertSame(['2 new', '1 new', ''], array_column($some['assignments'], 'newlabel'));
-        $somehtml = $renderer->render_from_template('local_hnddashboard/dashboard', $some);
+        $somehtml = $renderer->render_from_template('local_hnddashboard/dashboard', self::arranged($some));
         $this->assertSame(2, substr_count($somehtml, 'hnd-track'));
         $this->assertStringContainsString('2 awaiting grading', $somehtml);
         $this->assertNotEmpty($zeroassign->id);

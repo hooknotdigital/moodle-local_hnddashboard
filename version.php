@@ -25,8 +25,8 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'local_hnddashboard';
-$plugin->version = 2026121100;
+$plugin->version = 2026121200;
 $plugin->requires = 2024100700;
 $plugin->supported = [405, 503];
 $plugin->maturity = MATURITY_BETA;
-$plugin->release = '0.16.0';
+$plugin->release = '0.17.0';

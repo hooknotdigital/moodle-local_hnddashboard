@@ -123,3 +123,49 @@ Feature: Hooknot Dashboard opens on the work that matters to each person
     Then I should see "Learning" in the ".hnd-palette-preview .hnd-eyebrow" "css_element"
     And I set the field "Preview workspace" to "Teaching"
     And I should see "Teaching" in the ".hnd-palette-preview .hnd-eyebrow" "css_element"
+
+  Scenario: A learner hides a card, moves another and goes back to the standard layout
+    Given I log in as "learner1"
+    And the following config values are set as admin:
+      | enabled | 1 | local_hnddashboard |
+    When I visit "/my/"
+    And "#hnd-courses" "css_element" should appear after ".hnd-completions" "css_element"
+    And I click on "Arrange cards" "link"
+    And I press "Move My courses earlier"
+    And I should see "Moved: My courses."
+    And I press "Hide What to do next"
+    And I should see "Hidden: What to do next."
+    And I click on "Done" "link"
+    Then "#hnd-courses" "css_element" should appear before ".hnd-completions" "css_element"
+    And ".hnd-priority" "css_element" should not exist
+    And I should see "Risk assessment" in the ".hnd-agenda" "css_element"
+    And I click on "Arrange cards" "link"
+    And I press "Show What to do next"
+    And I should see "Shown again: What to do next."
+    And I press "Back to the standard layout"
+    And I should see "Your cards are back in the standard layout."
+    And I click on "Done" "link"
+    And "#hnd-courses" "css_element" should appear after ".hnd-completions" "css_element"
+    And ".hnd-priority" "css_element" should exist
+
+  @javascript
+  Scenario: The arrows move a card without leaving the page and the order is kept
+    Given the following config values are set as admin:
+      | enabled | 1 | local_hnddashboard |
+    And I log in as "learner1"
+    And I visit "/my/"
+    And I click on "Arrange cards" "link"
+    When I press "Move My courses earlier"
+    Then "#hnd-card-courses" "css_element" should appear before "#hnd-card-completionchart" "css_element"
+    And I should not see "Moved: My courses."
+    And I reload the page
+    And "#hnd-card-courses" "css_element" should appear before "#hnd-card-completionchart" "css_element"
+
+  Scenario: The administrator can keep the same layout for everyone
+    Given the following config values are set as admin:
+      | enabled      | 1 | local_hnddashboard |
+      | allowarrange | 0 | local_hnddashboard |
+    And I log in as "learner1"
+    When I visit "/my/"
+    Then I should see "My courses"
+    And "Arrange cards" "link" should not exist

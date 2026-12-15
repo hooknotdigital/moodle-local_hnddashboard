@@ -1,5 +1,14 @@
 # Changes
 
+## 0.17.0 (beta)
+
+- Arrange cards: each person can put the cards of their own pages in the order they want. Drag a card by its handle with a mouse or a finger, or use its arrows. The arrows also work with a keyboard, and without JavaScript.
+- Hide the cards you do not need, and bring them back from the list of hidden cards. A hidden card is not read either, unless another card uses the same information.
+- Attendance, checklists, questionnaires, H5P, certificates, Completion Progress and Level Up XP can each be a card of their own, so a page can show only a checklist or only attendance.
+- "Back to the standard layout" undoes all of a person's changes to a page.
+- The administrator's switches still decide which cards are available. A new setting, "Let people arrange their own cards", is on by default. Turning it off shows everyone the standard layout.
+- The saved layouts are part of Moodle's data export, and are removed when the plugin is uninstalled.
+
 ## 0.16.0 (beta)
 
 First public release.

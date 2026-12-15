@@ -33,23 +33,39 @@ final class extras {
      *
      * @param array $data Page data.
      * @param bool $teaching True for the teaching page.
+     * @param string[] $apart Sections to leave out, because they have their own card or are hidden.
      * @return array Sections, or an empty array when there is nothing to show.
      */
-    public static function card(array $data, bool $teaching): array {
-        $sections = array_values(array_filter([
-            self::attendance($data['attendance'] ?? [], $teaching),
-            self::checklists($data['checklist'] ?? [], $teaching),
-            self::questionnaires($data['questionnaire'] ?? [], $teaching),
-            self::h5p($data['h5p'] ?? []),
-            $teaching ? self::overviews($data['completionprogress'] ?? []) : [],
-            self::certificates($data['certificates'] ?? []),
-            self::levels($data['xp'] ?? []),
-        ]));
+    public static function card(array $data, bool $teaching, array $apart = []): array {
+        $sections = array_values(array_diff_key(self::sections($data, $teaching), array_flip($apart)));
         if (!$sections) {
             return [];
         }
         $sections[0]['open'] = count($sections) === 1;
         return ['sections' => $sections];
+    }
+
+    /**
+     * Build every section that has something to show.
+     *
+     * @param array $data Page data.
+     * @param bool $teaching True for the teaching page.
+     * @return array Sections keyed by source.
+     */
+    public static function sections(array $data, bool $teaching): array {
+        $sections = array_filter([
+            'attendance' => self::attendance($data['attendance'] ?? [], $teaching),
+            'checklist' => self::checklists($data['checklist'] ?? [], $teaching),
+            'questionnaire' => self::questionnaires($data['questionnaire'] ?? [], $teaching),
+            'h5p' => self::h5p($data['h5p'] ?? []),
+            'completionprogress' => $teaching ? self::overviews($data['completionprogress'] ?? []) : [],
+            'certificates' => self::certificates($data['certificates'] ?? []),
+            'xp' => self::levels($data['xp'] ?? []),
+        ]);
+        foreach ($sections as $key => &$section) {
+            $section['key'] = $key;
+        }
+        return $sections;
     }
 
     /**

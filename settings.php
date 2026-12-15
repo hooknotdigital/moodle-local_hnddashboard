@@ -39,6 +39,12 @@ if ($hassiteconfig) {
             get_string('enabled_desc', 'local_hnddashboard'),
             0
         ));
+        $settings->add(new admin_setting_configcheckbox(
+            'local_hnddashboard/allowarrange',
+            get_string('settingallowarrange', 'local_hnddashboard'),
+            get_string('settingallowarrange_desc', 'local_hnddashboard'),
+            1
+        ));
         $sections = [
             'greeting', 'courses', 'completionprogress', 'priority', 'actions', 'updates',
             'zoom', 'bigbluebutton', 'checklist', 'attendance', 'certificates', 'h5p',

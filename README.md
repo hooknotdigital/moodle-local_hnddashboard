@@ -18,6 +18,12 @@ People who both teach and learn can switch between the two pages.
 
 The buttons at the top set the period for the whole page: Day, Week, 2 weeks or Month (four weeks). Everyone starts with a week, and the dashboard remembers the last choice of each person. Lists that look back use the past period, and lists that look ahead use the next one.
 
+## Arrange the cards
+
+**Arrange cards** lets each person set up their own page. They can move cards by dragging or with the arrows, hide the ones they do not need, and give attendance, checklists, questionnaires, H5P, certificates, Completion Progress or Level Up XP a card of its own. **Back to the standard layout** undoes all of it.
+
+The administrator's settings still decide which cards are available. Switch off **Let people arrange their own cards** to show everyone the standard layout.
+
 ## What the colours mean
 
 Red is overdue or a problem, amber is due today or needs attention, blue is due tomorrow or new, green is done or live now, and grey is later. Every colour comes with a word, so nothing depends on colour alone.
@@ -46,7 +52,7 @@ A BigBlueButton room that stays open for weeks is listed as a live class on its 
 
 The dashboard follows Moodle's permissions, separate groups, hidden activities and hidden grades. Teachers see totals for learners they are allowed to see. Only site administrators see the sign-in totals, which come from the Moodle log.
 
-For each person it stores the time of their last visit to the Learning and Teaching pages, and their chosen period. These are part of Moodle's data export. It sends nothing to another server.
+For each person it stores the time of their last visit to the Learning and Teaching pages, their chosen period, and how they arranged their cards. These are part of Moodle's data export. It sends nothing to another server.
 
 ## Colours
 

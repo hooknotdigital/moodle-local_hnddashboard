@@ -362,6 +362,139 @@
     font-weight: 600;
 }
 
+.hnd-workspace .hnd-toolbar > .btn,
+.hnd-workspace :is(.hnd-arrange-bar, .hnd-tools) :is(button, .btn-outline-secondary) {
+    border: 1px solid var(--hnd-border);
+    border-radius: .6rem;
+    background: var(--hnd-card-bg);
+    color: var(--hnd-text);
+}
+.hnd-workspace .hnd-toolbar > .btn:hover,
+.hnd-workspace :is(.hnd-arrange-bar, .hnd-tools) :is(button, .btn-outline-secondary):hover {
+    background: var(--hnd-accent-bg);
+}
+
+/* Arranging the cards: instructions and hidden cards above, a row of buttons on each card. */
+.hnd-workspace .hnd-arrange-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem 1rem;
+    align-items: center;
+    padding: var(--hnd-card-pad);
+    border: 1px solid var(--hnd-border);
+    border-radius: .85rem;
+    background: var(--hnd-accent-bg);
+}
+.hnd-workspace .hnd-arrange-text {
+    flex: 1 1 18rem;
+    min-width: 0;
+}
+.hnd-workspace .hnd-arrange-bar h3 {
+    margin: 0 0 .25rem;
+    font-size: 1.15rem;
+    color: var(--hnd-text);
+}
+.hnd-workspace .hnd-arrange-bar .hnd-note {
+    color: var(--hnd-text);
+}
+.hnd-workspace .hnd-arrange-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+.hnd-workspace .hnd-arrange-hidden {
+    display: flex;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    gap: .5rem .75rem;
+    align-items: center;
+    padding-block-start: .75rem;
+    border-top: 1px solid var(--hnd-border);
+}
+.hnd-workspace .hnd-arrange-hidden > p {
+    margin: 0;
+    font-weight: 600;
+}
+.hnd-workspace .hnd-arrange-hidden > ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.hnd-workspace .hnd-slot {
+    min-width: 0;
+    border: 2px dashed var(--hnd-border);
+    border-radius: 1rem;
+    padding: .4rem;
+    scroll-margin-block: 6rem;
+}
+.hnd-workspace .hnd-slot[data-hnd-dragging] {
+    border-color: var(--hnd-graphic);
+    border-style: solid;
+    background: var(--hnd-accent-bg);
+}
+.hnd-workspace .hnd-slot-body {
+    max-height: 18rem;
+    overflow: hidden;
+    border-radius: .85rem;
+    opacity: .75;
+}
+.hnd-workspace .hnd-slot-body > p {
+    margin: 0;
+}
+.hnd-workspace .hnd-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .35rem;
+    align-items: center;
+    padding-block-end: .4rem;
+}
+.hnd-workspace .hnd-tools > strong,
+.hnd-workspace .hnd-tools-section > span {
+    flex: 1;
+    min-width: 0;
+}
+.hnd-workspace .hnd-tools button {
+    min-width: 2.25rem;
+    min-height: 2.25rem;
+    padding: .2rem .6rem;
+    font-size: .9rem;
+}
+.hnd-workspace .hnd-tools button[aria-disabled="true"] {
+    opacity: .45;
+}
+.hnd-workspace .hnd-tools .hnd-tools-line {
+    flex: 1 1 100%;
+}
+.hnd-workspace .hnd-tools-section {
+    display: flex;
+    gap: .35rem;
+    align-items: center;
+    padding-inline-start: .5rem;
+    font-size: .9rem;
+}
+.hnd-workspace .hnd-handle {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+}
+.hnd-workspace .hnd-handle[hidden],
+.hnd-workspace .hnd-arrange-bar [hidden] {
+    display: none;
+}
+.hnd-workspace .hnd-slot[data-hnd-dragging] .hnd-handle {
+    cursor: grabbing;
+}
+.hnd-workspace :is(.hnd-tools, .hnd-arrange-bar) .icon {
+    margin: 0;
+}
+
 /* Sign-in totals. The short lines match the chart below. */
 .hnd-workspace .hnd-stats {
     display: flex;
@@ -459,7 +592,10 @@
 .hnd-workspace .hnd-grid:has(> .hnd-priority) > :last-child:nth-child(even) {
     grid-column: 1 / -1;
 }
-.hnd-workspace .hnd-grid[data-hnd-packed] > :last-child:not(:only-child, .hnd-priority, .hnd-priority + *) {
+.hnd-workspace .hnd-slot-wide {
+    grid-column: 1 / -1;
+}
+.hnd-workspace .hnd-grid[data-hnd-packed] > :last-child:not(:only-child, .hnd-priority, .hnd-priority + *, .hnd-slot-wide) {
     grid-column: auto;
 }
 .hnd-workspace .hnd-priority {
