@@ -17,6 +17,7 @@
 {{!
     @template local_hnddashboard/card_tools
     The buttons above a card while its owner is arranging the page.
+    The buttons submit the arrange bar's form, which is on the page only while arranging.
 
     @copyright  2026 Hooknot Digital
     @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
@@ -27,13 +28,13 @@
 <div class="hnd-tools" role="group" aria-label="{{cardname}}">
     <span class="hnd-handle" data-hnd-handle hidden title="{{#str}}arrangedrag, local_hnddashboard{{/str}}">{{#pix}}i/dragdrop, core{{/pix}}</span>
     <strong>{{cardname}}</strong>
-    <button type="submit" form="hnd-arrange" name="arrange" value="up_{{cardkey}}" data-hnd-move="-1" aria-disabled="{{#cardfirst}}true{{/cardfirst}}{{^cardfirst}}false{{/cardfirst}}" aria-label="{{#str}}arrangeup, local_hnddashboard, {{cardname}}{{/str}}">{{#pix}}t/up, core{{/pix}}</button>
-    <button type="submit" form="hnd-arrange" name="arrange" value="down_{{cardkey}}" data-hnd-move="1" aria-disabled="{{#cardlast}}true{{/cardlast}}{{^cardlast}}false{{/cardlast}}" aria-label="{{#str}}arrangedown, local_hnddashboard, {{cardname}}{{/str}}">{{#pix}}t/down, core{{/pix}}</button>
-    <button type="submit" form="hnd-arrange" name="arrange" value="hide_{{cardkey}}" aria-label="{{#str}}arrangehidecard, local_hnddashboard, {{cardname}}{{/str}}">{{#str}}hide{{/str}}</button>
-    {{#cardjoin}}<button type="submit" class="hnd-tools-line" form="hnd-arrange" name="arrange" value="join_{{cardkey}}">{{#str}}arrangejoin, local_hnddashboard{{/str}}</button>{{/cardjoin}}
+    <button type="submit"{{#arranging}} form="hnd-arrange"{{/arranging}} name="arrange" value="up_{{cardkey}}" data-hnd-move="-1" aria-disabled="{{#cardfirst}}true{{/cardfirst}}{{^cardfirst}}false{{/cardfirst}}" aria-label="{{#str}}arrangeup, local_hnddashboard, {{cardname}}{{/str}}">{{#pix}}t/up, core{{/pix}}</button>
+    <button type="submit"{{#arranging}} form="hnd-arrange"{{/arranging}} name="arrange" value="down_{{cardkey}}" data-hnd-move="1" aria-disabled="{{#cardlast}}true{{/cardlast}}{{^cardlast}}false{{/cardlast}}" aria-label="{{#str}}arrangedown, local_hnddashboard, {{cardname}}{{/str}}">{{#pix}}t/down, core{{/pix}}</button>
+    <button type="submit"{{#arranging}} form="hnd-arrange"{{/arranging}} name="arrange" value="hide_{{cardkey}}" aria-label="{{#str}}arrangehidecard, local_hnddashboard, {{cardname}}{{/str}}">{{#str}}hide{{/str}}</button>
+    {{#cardjoin}}<button type="submit" class="hnd-tools-line"{{#arranging}} form="hnd-arrange"{{/arranging}} name="arrange" value="join_{{cardkey}}">{{#str}}arrangejoin, local_hnddashboard{{/str}}</button>{{/cardjoin}}
     {{#cardgrouped}}<div class="hnd-tools-line hnd-tools-section">
         <span>{{name}}</span>
-        <button type="submit" form="hnd-arrange" name="arrange" value="split_{{key}}" aria-label="{{#str}}arrangesplitcard, local_hnddashboard, {{name}}{{/str}}">{{#str}}arrangesplit, local_hnddashboard{{/str}}</button>
-        <button type="submit" form="hnd-arrange" name="arrange" value="hide_{{key}}" aria-label="{{#str}}arrangehidecard, local_hnddashboard, {{name}}{{/str}}">{{#str}}hide{{/str}}</button>
+        <button type="submit"{{#arranging}} form="hnd-arrange"{{/arranging}} name="arrange" value="split_{{key}}" aria-label="{{#str}}arrangesplitcard, local_hnddashboard, {{name}}{{/str}}">{{#str}}arrangesplit, local_hnddashboard{{/str}}</button>
+        <button type="submit"{{#arranging}} form="hnd-arrange"{{/arranging}} name="arrange" value="hide_{{key}}" aria-label="{{#str}}arrangehidecard, local_hnddashboard, {{name}}{{/str}}">{{#str}}hide{{/str}}</button>
     </div>{{/cardgrouped}}
 </div>
