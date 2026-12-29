@@ -63,7 +63,7 @@ final class site_activity {
             $covered = $coverage[$i];
             $day = [
                 'label' => userdate($date->getTimestamp(), $period->days > 7 ? '%d %b' : '%a %d', $zone->getName()),
-                'date' => userdate($date->getTimestamp(), get_string('strftimedateshort', 'langconfig'), $zone->getName()),
+                'date' => userdate($date->getTimestamp(), get_string('strftimedateshortmonthabbr', 'langconfig'), $zone->getName()),
                 'covered' => $covered,
                 'count' => $covered ? (int)($row->total ?? 0) : null,
                 'students' => $covered ? (int)($row->students ?? 0) : null,

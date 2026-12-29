@@ -281,6 +281,7 @@ $string['sourceofftooold'] = 'Off · version too old (minimum {$a})';
 $string['sourcesetup'] = 'Configuration required in Moodle';
 $string['sourceunused'] = 'Installed · not used yet';
 $string['sourceupgrade'] = 'Installation or upgrade pending';
+$string['sourceworking'] = '{$a} · working';
 $string['sourceworkingnewer'] = '{$a->base} · working (newer than tested version {$a->tested})';
 $string['sourceworkingolder'] = '{$a->base} · working (older than tested version {$a->tested})';
 $string['sourceworkingtested'] = '{$a} · working (tested version)';

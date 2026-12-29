@@ -101,6 +101,13 @@
 .hnd-workspace .hnd-list small {
     font-size: .9rem;
 }
+/* The notes of the preview, between the banner and the toolbar. */
+.hnd-workspace > .hnd-note {
+    margin-block-start: .85rem;
+}
+.hnd-workspace > .hnd-note + .hnd-note {
+    margin-block-start: .25rem;
+}
 .hnd-workspace .hnd-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(var(--hnd-column), 1fr));
@@ -575,16 +582,26 @@
 }
 .hnd-workspace .hnd-values {
     width: 100%;
+    font-size: .9rem;
     border-collapse: collapse;
 }
 .hnd-workspace .hnd-values :is(th, td) {
     text-align: start;
-    padding: .25rem .4rem;
+    padding: .25rem .3rem;
     border-bottom: 1px solid var(--hnd-border);
+    /* Whole words: a table shares its width out by the shortest piece a cell may be broken into. */
+    overflow-wrap: normal;
+}
+.hnd-workspace .hnd-values tbody th {
+    white-space: nowrap;
 }
 .hnd-workspace .hnd-values caption {
     caption-side: top;
     color: inherit;
+    /* Boost of Moodle 4.5 makes every caption a large bold heading. */
+    font-size: inherit;
+    font-weight: inherit;
+    line-height: inherit;
 }
 
 .hnd-workspace .hnd-priority,

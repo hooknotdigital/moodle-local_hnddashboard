@@ -82,7 +82,7 @@ final class integrations {
     }
 
     /**
-     * Return declared minimum version, tested version, and schema/API requirements for a connector.
+     * Return declared minimum version, tested version (not for activities that are part of Moodle), and schema/API requirements.
      *
      * @param string $component Frankenstyle component name.
      * @return array|null
@@ -266,8 +266,11 @@ final class integrations {
             } else {
                 $base = get_string($instances ? 'sourceinstances' : 'sourceunused', 'local_hnddashboard', $instances);
                 $version = (int)$plugin->versiondb;
-                $tested = (int)($reqs['testedversion'] ?? $reqs['minversion']);
-                if ($version === $tested) {
+                // An activity that is part of Moodle has the version of that Moodle, so there is no other to compare it with.
+                $tested = (int)($reqs['testedversion'] ?? 0);
+                if (!$tested) {
+                    $status = get_string('sourceworking', 'local_hnddashboard', $base);
+                } else if ($version === $tested) {
                     $status = get_string('sourceworkingtested', 'local_hnddashboard', $base);
                 } else {
                     $label = $version > $tested ? 'sourceworkingnewer' : 'sourceworkingolder';

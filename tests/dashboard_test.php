@@ -422,6 +422,14 @@ final class dashboard_test extends \advanced_testcase {
         $this->assertSame(0, $summary['days'][5]['teachers']);
         $this->assertFalse($summary['days'][0]['covered']);
         $this->assertNull($summary['days'][0]['count']);
+        // Short dates, so the table of the numbers fits its card, and headings with a capital.
+        $short = userdate($start, '%d %b', 'America/New_York');
+        $this->assertSame($short, $summary['days'][6]['date']);
+        $html = $PAGE->get_renderer('core')->render_from_template('local_hnddashboard/signin_chart', $summary);
+        $this->assertStringContainsString('<th scope="col">Day</th>', $html);
+        $this->assertStringContainsString('<th scope="row">' . $short . '</th>', $html);
+        // The dot stays with the words before it when the caption takes two lines.
+        $this->assertStringContainsString(get_string('trend', 'local_hnddashboard') . '&nbsp;· ', $html);
 
         // A retained event other than a login supplies evidence for a genuine zero.
         $DB->insert_record('logstore_standard_log', ['eventname' => '\\core\\event\\course_viewed',

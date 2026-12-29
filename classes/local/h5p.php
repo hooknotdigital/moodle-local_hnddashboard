@@ -33,9 +33,6 @@ final class h5p {
     /** Minimum tested core mod_h5pactivity build (Moodle 4.5 LTS). */
     public const VERSION = 2024100700;
 
-    /** Latest tested core mod_h5pactivity build (Moodle 5.3.1). */
-    public const TESTED_VERSION = 2026100500;
-
     /** Maximum activities surfaced in one dashboard card. */
     private const CARD_LIMIT = 5;
 
@@ -47,7 +44,6 @@ final class h5p {
     public static function requirements(): array {
         return [
             'minversion' => self::VERSION,
-            'testedversion' => self::TESTED_VERSION,
             'tables' => [
                 'h5pactivity' => ['id', 'course', 'name', 'grade', 'enabletracking', 'grademethod', 'reviewmode'],
                 'h5pactivity_attempts' => ['id', 'h5pactivityid', 'userid', 'attempt', 'completion'],

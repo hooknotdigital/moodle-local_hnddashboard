@@ -115,7 +115,7 @@ final class bigbluebutton_test extends \advanced_testcase {
         $adminlist = array_column(integrations::inventory(), null, 'name');
         $this->assertSame(
             get_string(
-                'sourceworkingtested',
+                'sourceworking',
                 'local_hnddashboard',
                 get_string('sourceinstances', 'local_hnddashboard', 1)
             ),

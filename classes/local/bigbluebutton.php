@@ -35,9 +35,6 @@ final class bigbluebutton {
     /** Minimum tested core mod_bigbluebuttonbn build (Moodle 4.5 LTS). */
     public const VERSION = 2024100700;
 
-    /** Latest tested core mod_bigbluebuttonbn build (Moodle 5.3.1). */
-    public const TESTED_VERSION = 2026100500;
-
     /** Default window assumed for an open-ended scheduled room without a closing time. */
     private const OPENWINDOW = 2 * HOURSECS;
 
@@ -52,7 +49,6 @@ final class bigbluebutton {
     public static function requirements(): array {
         return [
             'minversion' => self::VERSION,
-            'testedversion' => self::TESTED_VERSION,
             'tables' => [
                 'bigbluebuttonbn' => ['id', 'course', 'name', 'type', 'openingtime', 'closingtime'],
             ],

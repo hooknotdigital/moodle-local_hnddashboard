@@ -12,8 +12,11 @@
 - Assignments with marking allocation are listed only while work is waiting. A marker who cannot allocate markers sees the number for their own learners, and everyone else gets a link to the grading list. Assignments for teams or with several markers always get the link. Work stays listed after a marker has been allocated and until it has been marked, and a marker who has finished no longer sees it. The number of new submissions now also works with allocated markers on Moodle 5.2 and 5.3.
 - A teacher with many quizzes and assignments no longer misses the grading deadlines that come after them. Someone who may take only one quiz or hand in only one assignment of a course still sees its date.
 - With the colours of the theme, buttons use the theme's own text colour, so they can be read on a light brand colour.
-- Faster pages: date changes are read from the Moodle log once and not again for each person, sign-in figures are kept for five minutes, and checklist sign-offs are counted by the database.
+- Large sites: date changes are read from the Moodle log once and not again for each person, sign-in figures are kept for five minutes, and counting checklist sign-offs needs less memory.
 - Custom certificate and Questionnaire say that they need Moodle 5.0 when the site is older, and no longer ask for a version that does not exist for it.
+- H5P and BigBlueButton come with Moodle, so the list of integrations now only says that they work. Before, it called the BigBlueButton of Moodle 4.5 older than the tested version.
+- The table under "Show the numbers" in the Sign-ins card no longer breaks words in the middle. It has short dates and slightly smaller text, so a month is less than half as long as before, and its first heading starts with a capital. On Moodle 4.5 the line above the table has the same small text as the table.
+- In the preview, the notes under the banner have space above them.
 
 ## 0.17.0 (beta)
 

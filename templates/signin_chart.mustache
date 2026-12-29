@@ -22,7 +22,7 @@
     @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
 
     Example context (json):
-    {"timezone":"UTC","days":[{"date":"1 June","label":"Mon 01","covered":true,"count":3,"students":2,"teachers":1,"both":0}]}
+    {"timezone":"UTC","days":[{"date":"1 Jun","label":"Mon 01","covered":true,"count":3,"students":2,"teachers":1,"both":0}]}
 }}
 <div class="hnd-signin-trend" data-hnd-signins>
     <div class="hnd-chart" hidden>
@@ -32,8 +32,8 @@
     <p class="hnd-hidden-text" role="status"></p>
     <details class="hnd-more" open><summary>{{#str}}chartvalues, local_hnddashboard{{/str}}</summary>
         <div class="hnd-table-scroll" tabindex="0" role="region" aria-label="{{#str}}trend, local_hnddashboard{{/str}}">
-            <table class="hnd-values"><caption>{{#str}}trend, local_hnddashboard{{/str}} · {{timezone}}</caption>
-                <thead><tr><th scope="col">{{#str}}day, core{{/str}}</th><th scope="col">{{#str}}allaccounts, local_hnddashboard{{/str}}</th>
+            <table class="hnd-values"><caption>{{#str}}trend, local_hnddashboard{{/str}}&nbsp;· {{timezone}}</caption>
+                <thead><tr><th scope="col">{{#str}}day, calendar{{/str}}</th><th scope="col">{{#str}}allaccounts, local_hnddashboard{{/str}}</th>
                     <th scope="col">{{#str}}students, local_hnddashboard{{/str}}</th><th scope="col">{{#str}}teachers, local_hnddashboard{{/str}}</th>
                     <th scope="col">{{#str}}bothroles, local_hnddashboard{{/str}}</th></tr></thead>
                 <tbody>{{#days}}<tr data-shortdate="{{label}}"><th scope="row">{{date}}</th>

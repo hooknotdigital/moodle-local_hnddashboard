@@ -82,6 +82,13 @@ final class integrations_test extends \advanced_testcase {
             'success' => 1,
         ]);
 
+        // H5P comes with Moodle, so its version is not compared with one of another Moodle.
+        $inventory = array_column(integrations::inventory(), null, 'name');
+        $this->assertSame(
+            get_string('sourceworking', 'local_hnddashboard', get_string('sourceinstances', 'local_hnddashboard', 1)),
+            $inventory[$label]['status']
+        );
+
         // 1. Exact / tested version: card is on and inventory reports working (tested version).
         integrations::set_test_requirements('mod_h5pactivity', ['testedversion' => $installed] + $reqs);
         $this->assertTrue(integrations::supports('mod_h5pactivity'));
@@ -354,6 +361,9 @@ final class integrations_test extends \advanced_testcase {
         foreach ($connectors as $component) {
             $reqs = integrations::requirements_for($component);
             $this->assertIsArray($reqs, $component);
+            // Only a plugin that is installed separately has a version to compare with.
+            $core = in_array($component, ['mod_h5pactivity', 'mod_bigbluebuttonbn'], true);
+            $this->assertSame(!$core, isset($reqs['testedversion']), $component);
             $info = \core_plugin_manager::instance()->get_plugin_info($component);
             if (!$info || !$info->is_enabled() || $info->get_status() !== \core_plugin_manager::PLUGIN_STATUS_UPTODATE) {
                 continue;
