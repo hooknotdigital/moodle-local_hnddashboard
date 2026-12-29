@@ -144,6 +144,7 @@ final class h5p {
             }
         }
 
+        $hidden = self::in_hidden_categories($records);
         $items = [];
         foreach ($modules as $id => [$course, $cm]) {
             if (empty($records[$id])) {
@@ -152,7 +153,7 @@ final class h5p {
             $record = $records[$id];
             $manager = new manager($cm, $record);
             $canreview = $manager->can_view_own_attempts();
-            $released = self::released_grade($course, $record, (int)$USER->id);
+            $released = isset($hidden[$id]) ? null : self::released_grade($course, $record, (int)$USER->id);
             if (!$canreview && $released === null) {
                 continue;
             }
@@ -257,6 +258,30 @@ final class h5p {
             }
         }
         return $items;
+    }
+
+    /**
+     * Find the activities whose grade is in a hidden category of the gradebook.
+     *
+     * @param array $records H5P activity records keyed by instance ID.
+     * @return array True for each of them, keyed by instance ID.
+     */
+    private static function in_hidden_categories(array $records): array {
+        global $DB;
+        $now = \core\di::get(\core\clock::class)->time();
+        $categories = recent_updates::hidden_categories(array_unique(array_column($records, 'course')), $now);
+        if (!$categories) {
+            return [];
+        }
+        [$in, $params] = $DB->get_in_or_equal(array_keys($records), SQL_PARAMS_NAMED, 'h5pg');
+        $paths = $DB->get_records_sql_menu(
+            "SELECT gi.iteminstance, gc.path
+               FROM {grade_items} gi
+               JOIN {grade_categories} gc ON gc.id = gi.categoryid
+              WHERE gi.itemtype = 'mod' AND gi.itemmodule = 'h5pactivity' AND gi.itemnumber = 0 AND gi.iteminstance $in",
+            $params
+        );
+        return array_filter(array_map(static fn($path): bool => recent_updates::in_category((string)$path, $categories), $paths));
     }
 
     /**

@@ -32,11 +32,22 @@ if ($hassiteconfig) {
             new moodle_url('/local/hnddashboard/index.php'),
             get_string('openpreview', 'local_hnddashboard')
         );
-        $settings->add(new admin_setting_heading('local_hnddashboard/preview', '', $preview));
+        $myurl = (new moodle_url('/my/index.php', ['edit' => 1]))->out();
+        $description = get_string('enabled_desc', 'local_hnddashboard')
+            . ' ' . get_string('enabled_edit', 'local_hnddashboard', $myurl)
+            . html_writer::div($preview);
+        if (empty($CFG->enabledashboard)) {
+            $navigationurl = (new moodle_url('/admin/settings.php', ['section' => 'navigation']))->out();
+            $description .= html_writer::div(
+                get_string('enabled_nodashboard', 'local_hnddashboard', $navigationurl),
+                'alert alert-warning'
+            );
+        }
+        // The preview link belongs to the setting, so that it is also on the page Moodle opens after an installation.
         $settings->add(new admin_setting_configcheckbox(
             'local_hnddashboard/enabled',
             get_string('enabled', 'local_hnddashboard'),
-            get_string('enabled_desc', 'local_hnddashboard'),
+            $description,
             0
         ));
         $settings->add(new admin_setting_configcheckbox(

@@ -43,6 +43,7 @@ final class certificates {
         return [
             'minversion' => self::VERSION,
             'testedversion' => self::TESTED_VERSION,
+            'minmoodle' => '5.0',
             'tables' => [
                 'customcert' => ['id', 'course', 'name'],
                 'customcert_issues' => ['customcertid', 'userid', 'code', 'timecreated'],

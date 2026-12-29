@@ -78,6 +78,17 @@ final class deadlines_test extends \advanced_testcase {
     }
 
     /**
+     * Hand in work for the learner. Moodle hides a grading deadline while there is nothing to grade.
+     *
+     * @param \stdClass $module Assignment as the generator returns it.
+     */
+    private function hand_in(\stdClass $module): void {
+        $this->getDataGenerator()->get_plugin_generator('mod_assign')->create_submission([
+            'cmid' => $module->cmid, 'userid' => $this->learner->id, 'onlinetext' => 'Done',
+        ]);
+    }
+
+    /**
      * Give a group or a person another due date.
      *
      * @param \assign $assign Assignment.
@@ -160,6 +171,98 @@ final class deadlines_test extends \advanced_testcase {
         $broken->timesort = $broken->timestart = $this->now + DAYSECS;
         $DB->insert_record('event', $broken);
         $this->assertSame(['Field report' => 2], $this->days());
+    }
+
+    public function test_dates_for_learners_do_not_crowd_out_a_grading_deadline(): void {
+        global $DB;
+        $gen = $this->getDataGenerator();
+        $teacher = $gen->create_user();
+        $gen->enrol_user($teacher->id, $this->course->id, 'editingteacher');
+        $gen->create_module('quiz', [
+            'course' => $this->course->id, 'name' => 'Weekly quiz', 'timeclose' => $this->now + DAYSECS,
+        ]);
+        $this->hand_in($gen->create_module('assign', [
+            'course' => $this->course->id, 'name' => 'Essay', 'duedate' => $this->now + 2 * DAYSECS,
+            'gradingduedate' => $this->now + 5 * DAYSECS, 'assignsubmission_onlinetext_enabled' => 1, 'submissiondrafts' => 0,
+        ]));
+        foreach (['quiz' => 'close', 'assign' => 'due'] as $modulename => $eventtype) {
+            $event = $DB->get_record('event', ['modulename' => $modulename, 'eventtype' => $eventtype], '*', MUST_EXIST);
+            unset($event->id);
+            $DB->insert_records('event', array_fill(0, 50, $event));
+        }
+        // An activity completion date is also for the people who hand in work.
+        $event->eventtype = 'expectcompletionon';
+        $DB->insert_records('event', array_fill(0, 50, $event));
+        $list = function (\stdClass $user): array {
+            $this->setUser($user);
+            return array_column(
+                deadlines::between([$this->course->id => $this->course], $this->now, $this->now + WEEKSECS),
+                'sorttime'
+            );
+        };
+        $this->assertSame([$this->now + 5 * DAYSECS], $list($teacher));
+        // The learner still gets those dates.
+        $this->assertSame(array_fill(0, deadlines::LIMIT, $this->now + DAYSECS), $list($this->learner));
+    }
+
+    public function test_a_role_or_permission_on_one_activity_keeps_its_date(): void {
+        global $DB;
+        $gen = $this->getDataGenerator();
+        $teacher = $gen->create_user();
+        $gen->enrol_user($teacher->id, $this->course->id, 'editingteacher');
+        $roles = $DB->get_records_menu('role', [], '', 'shortname, id');
+        $quiz = fn(string $name, int $days): \context_module => \context_module::instance($gen->create_module('quiz', [
+            'course' => $this->course->id, 'name' => $name, 'timeclose' => $this->now + $days * DAYSECS,
+        ])->cmid);
+        $list = function (int $days = 7) use ($teacher): array {
+            $this->setUser($teacher);
+            $rows = deadlines::between([$this->course->id => $this->course], $this->now, $this->now + $days * DAYSECS);
+            $this->setAdminUser();
+            return array_map(fn(array $row): int => (int)round(($row['sorttime'] - $this->now) / DAYSECS), $rows);
+        };
+        $quiz('For the learners', 1);
+        $this->assignment('Also for the learners', 1);
+        $this->assertSame([], $list());
+        assign_capability('mod/quiz:attempt', CAP_ALLOW, $roles['editingteacher'], $quiz('By permission', 2)->id);
+        role_assign($roles['student'], $teacher->id, $quiz('By role', 3)->id);
+        $essay = $this->assignment('Essay by permission', 4);
+        assign_capability('mod/assign:submit', CAP_ALLOW, $roles['editingteacher'], $essay->get_context()->id);
+        $this->assertSame([2, 3, 4], $list());
+        // A permission for something else changes nothing.
+        assign_capability('mod/quiz:preview', CAP_ALLOW, $roles['editingteacher'], $quiz('Still for the learners', 5)->id);
+        $this->assertSame([2, 3, 4], $list());
+    }
+
+    public function test_more_quizzes_for_learners_cost_a_teacher_no_more_queries(): void {
+        global $DB;
+        $gen = $this->getDataGenerator();
+        $teacher = $gen->create_user();
+        $gen->enrol_user($teacher->id, $this->course->id, 'editingteacher');
+        $this->hand_in($gen->create_module('assign', [
+            'course' => $this->course->id, 'name' => 'Essay', 'gradingduedate' => $this->now + 5 * DAYSECS,
+            'assignsubmission_onlinetext_enabled' => 1, 'submissiondrafts' => 0,
+        ]));
+        $add = function (int $count) use ($gen): void {
+            for ($i = 0; $i < $count; $i++) {
+                $gen->create_module('quiz', ['course' => $this->course->id, 'timeclose' => $this->now + DAYSECS]);
+            }
+        };
+        $reads = function () use ($DB, $teacher): int {
+            $this->setUser($teacher);
+            $list = fn(): array =>
+                deadlines::between([$this->course->id => $this->course], $this->now, $this->now + WEEKSECS);
+            $list();
+            $before = $DB->perf_get_reads();
+            $this->assertCount(1, $list());
+            $reads = $DB->perf_get_reads() - $before;
+            $this->setAdminUser();
+            return $reads;
+        };
+        $add(1);
+        $few = $reads();
+        $add(20);
+        $many = $reads();
+        $this->assertLessThanOrEqual($few, $many, "1 quiz: $few reads, 21 quizzes: $many reads");
     }
 
     public function test_a_full_list_links_to_the_calendar(): void {

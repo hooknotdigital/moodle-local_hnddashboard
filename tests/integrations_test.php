@@ -105,6 +105,19 @@ final class integrations_test extends \advanced_testcase {
         $this->assertFalse(integrations::supports('mod_h5pactivity'));
         $inventory = array_column(integrations::inventory(), null, 'name');
         $this->assertSame(get_string('sourceofftooold', 'local_hnddashboard', $minimum), $inventory[$label]['status']);
+        // When that version needs a later Moodle, the inventory says so instead.
+        foreach (['4.5' => 'sourceofftooold', '99.0' => 'sourceoffneedsmoodle'] as $minmoodle => $string) {
+            integrations::set_test_requirements('mod_h5pactivity', [
+                'minversion' => $minimum,
+                'testedversion' => $minimum,
+                'minmoodle' => $minmoodle,
+            ] + $reqs);
+            $inventory = array_column(integrations::inventory(), null, 'name');
+            $this->assertSame(
+                get_string($string, 'local_hnddashboard', $string === 'sourceofftooold' ? $minimum : $minmoodle),
+                $inventory[$label]['status']
+            );
+        }
         $this->setUser($student);
         $this->assertArrayNotHasKey('h5p', dashboard::for_user('student'));
 
@@ -243,7 +256,9 @@ final class integrations_test extends \advanced_testcase {
         $this->assertSame(get_string('sourceoffmissing', 'local_hnddashboard'), $inventory[$h5plabel]['status']);
 
         $certinfo = \core_plugin_manager::instance()->get_plugin_info('mod_customcert');
-        if ($certinfo && $certinfo->is_enabled() && $certinfo->get_status() === \core_plugin_manager::PLUGIN_STATUS_UPTODATE) {
+        // The certificate plugin for Moodle 4.5 is older than the one the dashboard reads.
+        $supported = $certinfo && (int)$certinfo->versiondb >= $certreqs['minversion'];
+        if ($supported && $certinfo->is_enabled() && $certinfo->get_status() === \core_plugin_manager::PLUGIN_STATUS_UPTODATE) {
             $certlabel = get_string('mod_customcert', 'local_hnddashboard');
             // Simulate 5.0 customcert (certificate_repository absent, certificate::get_certificates_for_user present).
             integrations::set_test_requirements('mod_customcert', [
@@ -340,7 +355,13 @@ final class integrations_test extends \advanced_testcase {
             $reqs = integrations::requirements_for($component);
             $this->assertIsArray($reqs, $component);
             $info = \core_plugin_manager::instance()->get_plugin_info($component);
-            if ($info && $info->is_enabled() && $info->get_status() === \core_plugin_manager::PLUGIN_STATUS_UPTODATE) {
+            if (!$info || !$info->is_enabled() || $info->get_status() !== \core_plugin_manager::PLUGIN_STATUS_UPTODATE) {
+                continue;
+            }
+            // Questionnaire and Custom certificate for Moodle 4.5 are older than the ones the dashboard reads.
+            if ((int)$info->versiondb < $reqs['minversion']) {
+                $this->assertFalse(integrations::supports($component), "Too old, but used: $component");
+            } else {
                 $this->assertTrue(integrations::supports($component), "Declared requirements failed for $component");
             }
         }

@@ -49,6 +49,66 @@ final class dashboard_test extends \advanced_testcase {
         return cards::arrange($data, new layout($data['view'], get_config('local_hnddashboard')), false);
     }
 
+    /**
+     * Allocate a marker to a learner, where this version of Moodle keeps it.
+     *
+     * @param int $assignid Assignment ID.
+     * @param int $learnerid Learner's user ID.
+     * @param int $markerid Marker's user ID.
+     */
+    private static function allocate(int $assignid, int $learnerid, int $markerid): void {
+        global $DB;
+        if ($DB->get_manager()->table_exists('assign_allocated_marker')) {
+            $DB->insert_record('assign_allocated_marker', (object)[
+                'assignment' => $assignid, 'student' => $learnerid, 'marker' => $markerid,
+            ]);
+            return;
+        }
+        $key = ['assignment' => $assignid, 'userid' => $learnerid];
+        if (!$DB->record_exists('assign_user_flags', $key)) {
+            $DB->insert_record('assign_user_flags', (object)$key);
+        }
+        $DB->set_field('assign_user_flags', 'allocatedmarker', $markerid, $key);
+    }
+
+    public function test_administrators_preview_every_page_before_switching_on(): void {
+        global $PAGE;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $PAGE->set_url('/local/hnddashboard/index.php');
+        $PAGE->set_context(\context_system::instance());
+        set_config('enabled', 0, 'local_hnddashboard');
+        $this->assertSame(['admin', 'teacher', 'student'], dashboard::views());
+        $this->assertSame('admin', dashboard::for_user('')['view']);
+        foreach (['teacher', 'student'] as $view) {
+            $data = dashboard::for_user($view);
+            $this->assertCount(3, $data['views']);
+            $html = $PAGE->get_renderer('core')->render_from_template('local_hnddashboard/dashboard', self::arranged($data));
+            $this->assertStringContainsString(get_string('previewempty', 'local_hnddashboard'), $html);
+        }
+        // With a course of their own there is something to see.
+        $course = $this->getDataGenerator()->create_course();
+        $this->getDataGenerator()->enrol_user(get_admin()->id, $course->id, 'student');
+        $this->assertFalse(dashboard::for_user('student')['previewempty']);
+        // Once it is on, the pages follow the courses.
+        set_config('enabled', 1, 'local_hnddashboard');
+        $this->assertSame(['admin', 'student'], dashboard::views());
+    }
+
+    public function test_the_chosen_period_is_a_button_of_the_theme(): void {
+        global $PAGE;
+        $this->resetAfterTest();
+        $PAGE->set_url('/local/hnddashboard/index.php');
+        $PAGE->set_context(\context_system::instance());
+        $this->setUser($this->getDataGenerator()->create_user());
+        $html = $PAGE->get_renderer('core')->render_from_template(
+            'local_hnddashboard/dashboard',
+            self::arranged(dashboard::for_user(''))
+        );
+        $this->assertStringContainsString('class="btn btn-primary" name="period" value="week" aria-pressed="true"', $html);
+        $this->assertSame(1, substr_count($html, 'class="btn btn-primary" name="period"'));
+    }
+
     public function test_each_workspace_only_lists_its_own_courses(): void {
         $this->resetAfterTest();
         $gen = $this->getDataGenerator();
@@ -111,13 +171,27 @@ final class dashboard_test extends \advanced_testcase {
         $this->assertTrue($chart['rows'][0]['known']);
         $this->assertSame(1, $chart['rows'][0]['count']);
         $this->setAdminUser();
-        $gen->create_module('assign', ['course' => $course->id, 'name' => 'Allocated marking',
-            'markingworkflow' => 1, 'markingallocation' => 1]);
+        $marked = $gen->create_module('assign', ['course' => $course->id, 'name' => 'Allocated marking',
+            'markingworkflow' => 1, 'markingallocation' => 1, 'assignsubmission_onlinetext_enabled' => 1,
+            'submissiondrafts' => 0]);
+        $gen->get_plugin_generator('mod_assign')->create_submission([
+            'cmid' => $marked->cmid,
+            'userid' => $student->id,
+            'status' => 'submitted',
+            'onlinetext' => 'For one marker.',
+        ]);
+        // The learner has another marker or none, so this marker has nothing to do.
+        $this->setUser($user);
+        $this->assertSame(['Restricted grading'], array_column(dashboard::for_user('teacher')['assignments'], 'name'));
+
+        $this->setAdminUser();
+        self::allocate((int)$marked->id, (int)$student->id, (int)$user->id);
         $this->setUser($user);
         $data = dashboard::for_user('teacher');
         $allocated = array_column($data['gradingchart']['rows'], null, 'name')['Allocated marking'];
-        $this->assertNull($allocated['count']);
-        $this->assertFalse($allocated['known']);
+        $this->assertSame(1, $allocated['count']);
+        $this->assertTrue($allocated['known']);
+        $this->assertSame('1 new', array_column($data['assignments'], 'newlabel', 'name')['Allocated marking']);
         set_config('showgradingchart', 0, 'local_hnddashboard');
         $data = dashboard::for_user('teacher');
         $this->assertArrayNotHasKey('gradingchart', $data);
@@ -175,13 +249,24 @@ final class dashboard_test extends \advanced_testcase {
         $this->assertStringContainsString(get_string('nograding', 'local_hnddashboard'), $nonehtml);
         $this->assertStringNotContainsString('hnd-track', $nonehtml);
 
-        // Case 2: no reliable count only (marking allocation) -> stays with Open your grading list, no bars.
+        // Case 2: no reliable count only (marking allocation) -> listed while work waits, with a link and no bars.
         $this->setAdminUser();
-        $gen->create_module('assign', [
+        $allocated = $gen->create_module('assign', [
             'course' => $course->id,
             'name' => 'Allocated queue',
             'markingworkflow' => 1,
             'markingallocation' => 1,
+            'assignsubmission_onlinetext_enabled' => 1,
+            'submissiondrafts' => 0,
+        ]);
+        $this->setUser($teacher);
+        $this->assertSame([], dashboard::for_user('teacher')['assignments']);
+        $this->setAdminUser();
+        $gen->get_plugin_generator('mod_assign')->create_submission([
+            'cmid' => $allocated->cmid,
+            'userid' => $s1->id,
+            'status' => 'submitted',
+            'onlinetext' => 'For any marker.',
         ]);
         $this->setUser($teacher);
         $uncounted = dashboard::for_user('teacher');
@@ -345,6 +430,9 @@ final class dashboard_test extends \advanced_testcase {
             'contextinstanceid' => $course->id, 'courseid' => $course->id, 'userid' => $dual->id,
             'timecreated' => $midnight->modify('-6 days')->getTimestamp()]);
         $DB->set_field('user', 'suspended', 1, ['id' => $dual->id]);
+        // The figures are kept for a few minutes, so the log is not read again on every visit.
+        $this->assertSame($summary, site_activity::summary($week));
+        \cache::make('local_hnddashboard', 'signins')->purge();
         $updated = site_activity::summary($week);
         $this->assertTrue($updated['days'][0]['covered']);
         $this->assertSame(0, $updated['days'][0]['count']);
@@ -509,5 +597,199 @@ final class dashboard_test extends \advanced_testcase {
             $submit("One $i", [$learners[0]]);
         }
         $this->assertLessThanOrEqual($reads + 2, $measure()[1]);
+    }
+
+    /**
+     * Create an assignment with marking allocation and one submission that was handed in an hour ago.
+     *
+     * @param \stdClass $course Course record.
+     * @param \stdClass $learner Learner who hands in the work.
+     * @param array $settings Assignment settings, with a name.
+     * @return \assign
+     */
+    private function allocated_assignment(\stdClass $course, \stdClass $learner, array $settings): \assign {
+        global $CFG, $DB;
+        require_once($CFG->dirroot . '/mod/assign/locallib.php');
+        $gen = $this->getDataGenerator();
+        $record = $gen->create_module('assign', $settings + [
+            'course' => $course->id, 'markingworkflow' => 1, 'markingallocation' => 1, 'markercount' => 1,
+            'assignsubmission_onlinetext_enabled' => 1, 'submissiondrafts' => 0,
+        ]);
+        $gen->get_plugin_generator('mod_assign')->create_submission([
+            'cmid' => $record->cmid, 'userid' => $learner->id, 'status' => 'submitted', 'onlinetext' => 'Finished work.',
+        ]);
+        $DB->set_field('assign_submission', 'timemodified', time() - HOURSECS, ['assignment' => $record->id]);
+        $cm = get_fast_modinfo($course)->get_cm($record->cmid);
+        return new \assign($cm->context, $cm, $course);
+    }
+
+    /**
+     * Allocate markers the way quick grading does, which leaves an empty grade that is newer than the submission.
+     *
+     * @param \assign $assign Assignment.
+     * @param \stdClass $learner Learner whose work is allocated.
+     * @param \stdClass[] $markers Markers in order.
+     */
+    private function allocate_in_the_module(\assign $assign, \stdClass $learner, array $markers): void {
+        $markerids = array_map(static fn(\stdClass $marker): int => (int)$marker->id, $markers);
+        $grade = $assign->get_user_grade($learner->id, true);
+        if (method_exists($assign, 'update_marker_allocations')) {
+            $allocations = [];
+            foreach ($markerids as $i => $markerid) {
+                $allocations[$i + 1] = [$markerid, 1];
+            }
+            $assign->update_marker_allocations($learner->id, $allocations);
+        } else {
+            $assign->update_grade($grade);
+            if (method_exists($assign, 'update_allocated_markers')) {
+                $assign->update_allocated_markers($learner->id, $markerids);
+            } else {
+                $flags = $assign->get_user_flags($learner->id, true);
+                $flags->allocatedmarker = $markerids[0];
+                $assign->update_user_flags($flags);
+            }
+        }
+        $grade = $assign->get_user_grade($learner->id, false);
+        $this->assertEquals(-1, $grade->grade);
+        $this->assertGreaterThan(time() - HOURSECS, $grade->timemodified);
+    }
+
+    /**
+     * Numbers in the grading queue of one person, keyed by assignment name.
+     *
+     * @param \stdClass $user Marker or teacher.
+     * @return array
+     */
+    private function queue(\stdClass $user): array {
+        $this->setUser($user);
+        $rows = dashboard::for_user('teacher')['assignments'];
+        $this->setAdminUser();
+        $queue = array_column($rows, 'count', 'name');
+        ksort($queue);
+        return $queue;
+    }
+
+    public function test_work_waits_for_its_marker_after_the_marker_is_allocated(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        set_config('showgrading', 1, 'local_hnddashboard');
+        $gen = $this->getDataGenerator();
+        $course = $gen->create_course();
+        [$learner, $marker, $other, $teacher] = array_map(static fn(): \stdClass => $gen->create_user(), range(1, 4));
+        $gen->enrol_user($learner->id, $course->id, 'student');
+        $gen->enrol_user($marker->id, $course->id, 'teacher');
+        $gen->enrol_user($other->id, $course->id, 'teacher');
+        $gen->enrol_user($teacher->id, $course->id, 'editingteacher');
+        $points = $this->allocated_assignment($course, $learner, ['name' => 'With points']);
+        $feedback = $this->allocated_assignment($course, $learner, ['name' => 'Feedback only', 'grade' => 0]);
+        // Whoever allocates the markers sees the work before anyone has it.
+        $this->assertSame([], $this->queue($marker));
+        $this->assertSame(['Feedback only' => null, 'With points' => null], $this->queue($teacher));
+
+        $this->allocate_in_the_module($points, $learner, [$marker]);
+        $this->allocate_in_the_module($feedback, $learner, [$marker]);
+        $this->assertSame(['Feedback only' => 1, 'With points' => 1], $this->queue($marker));
+        $this->assertSame(['Feedback only' => null, 'With points' => null], $this->queue($teacher));
+        $this->assertSame([], $this->queue($other));
+
+        // A grade finishes the first one, and feedback from a person finishes the one without a grade.
+        foreach ([[$points, 80], [$feedback, -1]] as [$assign, $value]) {
+            $grade = $assign->get_user_grade($learner->id, false);
+            $grade->grade = $value;
+            $grade->grader = $marker->id;
+            $assign->update_grade($grade);
+        }
+        $this->assertSame([], $this->queue($marker));
+        $this->assertSame([], $this->queue($teacher));
+    }
+
+    public function test_work_released_without_a_grade_no_longer_waits(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        set_config('showgrading', 1, 'local_hnddashboard');
+        $gen = $this->getDataGenerator();
+        $course = $gen->create_course();
+        [$learner, $marker] = [$gen->create_user(), $gen->create_user()];
+        $gen->enrol_user($learner->id, $course->id, 'student');
+        $gen->enrol_user($marker->id, $course->id, 'teacher');
+        $assign = $this->allocated_assignment($course, $learner, ['name' => 'Essay']);
+        $this->allocate_in_the_module($assign, $learner, [$marker]);
+        $this->assertSame(['Essay' => 1], $this->queue($marker));
+        $flags = $assign->get_user_flags($learner->id, true);
+        $flags->workflowstate = ASSIGN_MARKING_WORKFLOW_STATE_RELEASED;
+        $assign->update_user_flags($flags);
+        $this->assertSame([], $this->queue($marker));
+    }
+
+    public function test_a_marker_who_has_finished_is_not_told_that_work_waits(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        if (!$DB->get_manager()->table_exists('assign_mark')) {
+            $this->markTestSkipped('Moodle 5.2 and later let several markers mark one submission.');
+        }
+        set_config('showgrading', 1, 'local_hnddashboard');
+        $gen = $this->getDataGenerator();
+        $course = $gen->create_course();
+        [$learner, $first, $second, $teacher, $later] = array_map(static fn(): \stdClass => $gen->create_user(), range(1, 5));
+        $gen->enrol_user($learner->id, $course->id, 'student');
+        $gen->enrol_user($later->id, $course->id, 'student');
+        $gen->enrol_user($first->id, $course->id, 'teacher');
+        $gen->enrol_user($second->id, $course->id, 'teacher');
+        $gen->enrol_user($teacher->id, $course->id, 'editingteacher');
+        $assign = $this->allocated_assignment($course, $learner, [
+            'name' => 'Marked twice', 'markercount' => 2, 'multimarkmethod' => ASSIGN_MULTIMARKING_METHOD_MANUAL,
+        ]);
+        $this->allocate_in_the_module($assign, $learner, [$first, $second]);
+        // Several markers get a link to the list and no number.
+        $waiting = ['Marked twice' => null];
+        foreach ([$first, $second, $teacher] as $user) {
+            $this->assertSame($waiting, $this->queue($user));
+        }
+
+        $mark = static function (\stdClass $marker, string $state) use ($assign, $learner): void {
+            $grade = $assign->get_user_grade($learner->id, false);
+            $grade->grader = $marker->id;
+            $assign->update_mark($grade, 70, $state);
+        };
+        if (method_exists($assign, 'has_unfinished_marks')) {
+            // From Moodle 5.3 a mark can be saved before the marker has finished.
+            $mark($first, ASSIGN_MARKING_WORKFLOW_STATE_INMARKING);
+            $this->assertSame($waiting, $this->queue($first));
+        }
+        $mark($first, ASSIGN_MARKING_WORKFLOW_STATE_READYFORREVIEW);
+        $this->assertSame([], $this->queue($first));
+        $this->assertSame($waiting, $this->queue($second));
+        $this->assertSame($waiting, $this->queue($teacher));
+
+        // When both have marked, the teacher still has to enter the grade.
+        $mark($second, ASSIGN_MARKING_WORKFLOW_STATE_READYFORREVIEW);
+        $this->assertSame([], $this->queue($second));
+        $this->assertSame($waiting, $this->queue($teacher));
+
+        // Work that was handed in again has to be marked again.
+        $DB->set_field(
+            'assign_submission',
+            'timemodified',
+            time() + MINSECS,
+            ['assignment' => $assign->get_instance()->id, 'userid' => $learner->id]
+        );
+        $this->assertSame($waiting, $this->queue($first));
+
+        // The number of new submissions also leaves out the work that this marker has finished.
+        $DB->set_field(
+            'assign_submission',
+            'timemodified',
+            time() - HOURSECS,
+            ['assignment' => $assign->get_instance()->id, 'userid' => $learner->id]
+        );
+        $gen->get_plugin_generator('mod_assign')->create_submission([
+            'cmid' => $assign->get_course_module()->id, 'userid' => $later->id,
+            'status' => 'submitted', 'onlinetext' => 'Later work.',
+        ]);
+        $this->allocate_in_the_module($assign, $later, [$first, $second]);
+        $this->setUser($first);
+        $row = dashboard::for_user('teacher')['assignments'][0];
+        $this->assertSame(get_string('newcount', 'local_hnddashboard', 1), $row['newlabel']);
     }
 }

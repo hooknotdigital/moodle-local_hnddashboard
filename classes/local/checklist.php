@@ -288,32 +288,25 @@ final class checklist {
         foreach ($items as $item) {
             $bychecklist[(int)$item->checklist][] = $item;
         }
-        $grouped = self::grouping_members(array_column($items, 'groupingid'));
         $rows = [];
         foreach ($modules as $instanceid => [$course, $cm]) {
             if (empty($teachermarked[$instanceid]) || empty($bychecklist[$instanceid])) {
                 continue;
             }
-            $learnerids = self::eligible_learner_ids($cm, $course);
-            if (!$learnerids) {
+            $learners = self::eligible_learners($cm, $course);
+            if (!$learners || !($everyone = self::count_learners($learners, 0))) {
                 continue;
             }
-            $listitems = $bychecklist[$instanceid];
-            $itemids = array_map(static fn($item): int => (int)$item->id, $listitems);
-            $checks = self::checks_for_items($itemids);
-            $both = (int)$teachermarked[$instanceid]->teacheredit === self::MARK_BOTH;
-            $pending = 0;
-            foreach ($learnerids as $learnerid) {
-                foreach ($listitems as $item) {
+            $itemids = array_map(static fn($item): int => (int)$item->id, $bychecklist[$instanceid]);
+            if ((int)$teachermarked[$instanceid]->teacheredit === self::MARK_BOTH) {
+                $pending = self::count_checks($learners, $itemids, 'c.teachermark = :undecided AND c.usertimestamp > 0');
+            } else {
+                // Each learner is waiting for each item, apart from those that are decided.
+                $pending = -self::count_checks($learners, $itemids, 'c.teachermark <> :undecided');
+                $members = [0 => $everyone];
+                foreach ($bychecklist[$instanceid] as $item) {
                     $groupingid = (int)$item->groupingid;
-                    if ($groupingid > 0 && empty($grouped[$groupingid][$learnerid])) {
-                        continue;
-                    }
-                    $check = $checks[$learnerid][(int)$item->id] ?? null;
-                    $undecided = (int)($check->teachermark ?? 0) === self::TEACHERMARK_UNDECIDED;
-                    if ($undecided && (!$both || (int)($check->usertimestamp ?? 0) > 0)) {
-                        $pending++;
-                    }
+                    $pending += $members[$groupingid] ??= self::count_learners($learners, $groupingid);
                 }
             }
             $rows[] = [
@@ -378,103 +371,104 @@ final class checklist {
     }
 
     /**
-     * Fetch everyone's check marks on these items, indexed by [userid][itemid], for teacher sign-off counts.
+     * Count the learners who have an item.
      *
-     * @param array $itemids Checklist item IDs.
-     * @return array
+     * @param \core\dml\sql_join $learners Learners this teacher may see, with the alias u.
+     * @param int $groupingid Grouping that limits the item, or 0 when it is for everyone.
+     * @return int
      */
-    private static function checks_for_items(array $itemids): array {
+    private static function count_learners(\core\dml\sql_join $learners, int $groupingid): int {
         global $DB;
-        [$in, $params] = $DB->get_in_or_equal($itemids, SQL_PARAMS_NAMED, 'chkitem');
-        $records = $DB->get_recordset_select(
-            'checklist_check',
-            "item $in",
-            $params,
-            '',
-            'id, item, userid, usertimestamp, teachermark'
-        );
-        $marks = [];
-        foreach ($records as $record) {
-            $marks[(int)$record->userid][(int)$record->item] = $record;
+        $params = $learners->params;
+        $limit = '';
+        if ($groupingid) {
+            $limit = 'AND ' . self::in_grouping(':chkgrouping', 'u.id');
+            $params['chkgrouping'] = $groupingid;
         }
-        $records->close();
-        return $marks;
-    }
-
-    /**
-     * Find who belongs to the groupings that limit some of the items.
-     *
-     * @param array $groupingids Grouping IDs, where 0 means everyone.
-     * @return array True for each member, indexed by [groupingid][userid].
-     */
-    private static function grouping_members(array $groupingids): array {
-        global $DB;
-        $groupingids = array_unique(array_filter(array_map('intval', $groupingids)));
-        if (!$groupingids) {
-            return [];
-        }
-        [$in, $params] = $DB->get_in_or_equal($groupingids, SQL_PARAMS_NAMED, 'chkgrp');
-        $records = $DB->get_recordset_sql(
-            "SELECT DISTINCT gg.groupingid, gm.userid
-               FROM {groupings_groups} gg
-               JOIN {groups_members} gm ON gm.groupid = gg.groupid
-              WHERE gg.groupingid $in",
+        return $DB->count_records_sql(
+            "SELECT COUNT(DISTINCT u.id)
+               FROM {user} u
+               {$learners->joins}
+              WHERE {$learners->wheres} $limit",
             $params
         );
-        $members = [];
-        foreach ($records as $record) {
-            $members[(int)$record->groupingid][(int)$record->userid] = true;
-        }
-        $records->close();
-        return $members;
     }
 
     /**
-     * Resolve active learners permitted under separate-group and mentee report boundaries.
+     * Count the marks on these items that meet a condition, once for each learner and item.
+     *
+     * @param \core\dml\sql_join $learners Learners this teacher may see, with the alias u.
+     * @param int[] $itemids Checklist item IDs.
+     * @param string $condition Condition on the marks, with the alias c and the parameter undecided.
+     * @return int
+     */
+    private static function count_checks(\core\dml\sql_join $learners, array $itemids, string $condition): int {
+        global $DB;
+        [$in, $params] = $DB->get_in_or_equal($itemids, SQL_PARAMS_NAMED, 'chkitem');
+        $grouping = self::in_grouping('i.groupingid', 'u.id');
+        return $DB->count_records_sql(
+            "SELECT COUNT(1)
+               FROM (
+                    SELECT DISTINCT c.item, c.userid
+                      FROM {checklist_check} c
+                      JOIN {checklist_item} i ON i.id = c.item
+                      JOIN {user} u ON u.id = c.userid
+                      {$learners->joins}
+                     WHERE c.item $in AND $condition AND {$learners->wheres}
+                           AND (COALESCE(i.groupingid, 0) = 0 OR $grouping)
+                    ) marks",
+            $params + $learners->params + ['undecided' => self::TEACHERMARK_UNDECIDED]
+        );
+    }
+
+    /**
+     * Condition for members of a grouping.
+     *
+     * @param string $groupingid SQL for the grouping ID.
+     * @param string $userid SQL for the user ID.
+     * @return string
+     */
+    private static function in_grouping(string $groupingid, string $userid): string {
+        return "EXISTS (SELECT 1
+                          FROM {groupings_groups} chkgg
+                          JOIN {groups_members} chkgm ON chkgm.groupid = chkgg.groupid
+                         WHERE chkgg.groupingid = $groupingid AND chkgm.userid = $userid)";
+    }
+
+    /**
+     * Find the active learners permitted under separate-group and mentee report boundaries.
      *
      * @param \cm_info $cm Checklist course module info.
      * @param \stdClass $course Course record.
-     * @return array
+     * @return \core\dml\sql_join|null Joins and conditions on users with the alias u, or null when there can be none.
      */
-    private static function eligible_learner_ids(\cm_info $cm, \stdClass $course): array {
-        global $DB, $USER;
-        $userids = [];
+    private static function eligible_learners(\cm_info $cm, \stdClass $course): ?\core\dml\sql_join {
+        global $USER;
+        $groups = [];
         if (
             (int)groups_get_activity_groupmode($cm) === SEPARATEGROUPS &&
                 !has_capability('moodle/site:accessallgroups', $cm->context)
         ) {
             $groups = array_keys(groups_get_all_groups($course->id, $USER->id, $cm->groupingid, 'g.id'));
             if (!$groups) {
-                return [];
-            }
-            foreach ($groups as $groupid) {
-                foreach (get_enrolled_users($cm->context, 'mod/checklist:updateown', $groupid, 'u.id', null, 0, 0, true) as $user) {
-                    $userids[(int)$user->id] = (int)$user->id;
-                }
-            }
-        } else {
-            foreach (get_enrolled_users($cm->context, 'mod/checklist:updateown', 0, 'u.id', null, 0, 0, true) as $user) {
-                $userids[(int)$user->id] = (int)$user->id;
+                return null;
             }
         }
-        $userids = array_values($userids);
-        if (!$userids) {
-            return [];
+        $learners = get_enrolled_with_capabilities_join($cm->context, '', 'mod/checklist:updateown', $groups, true);
+        if ($learners->cannotmatchanyrows) {
+            return null;
         }
         if (
             !has_capability('mod/checklist:viewreports', $cm->context) &&
                 has_capability('mod/checklist:viewmenteereports', $cm->context)
         ) {
-            $mentees = array_map('intval', $DB->get_fieldset_sql(
-                "SELECT DISTINCT c.instanceid
-                   FROM {role_assignments} ra
-                   JOIN {context} c ON ra.contextid = c.id
-                  WHERE c.contextlevel = :level AND ra.userid = :mentor",
-                ['level' => CONTEXT_USER, 'mentor' => $USER->id]
-            ));
-            $userids = array_values(array_intersect($userids, $mentees));
+            $learners->wheres .= ' AND u.id IN (SELECT chkctx.instanceid
+                                                  FROM {role_assignments} chkra
+                                                  JOIN {context} chkctx ON chkctx.id = chkra.contextid
+                                                 WHERE chkctx.contextlevel = :chklevel AND chkra.userid = :chkmentor)';
+            $learners->params += ['chklevel' => CONTEXT_USER, 'chkmentor' => $USER->id];
         }
-        return $userids;
+        return $learners;
     }
 
     /**

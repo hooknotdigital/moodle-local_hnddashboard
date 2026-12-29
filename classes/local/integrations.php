@@ -240,7 +240,11 @@ final class integrations {
             } else if (!$entry->visible) {
                 $status = get_string('sourcedisabled', 'local_hnddashboard', $instances);
             } else if ((int)$plugin->versiondb < (int)$reqs['minversion']) {
-                $status = get_string('sourceofftooold', 'local_hnddashboard', (int)$reqs['minversion']);
+                // The version the dashboard needs may not exist for this Moodle, and then looking for an update is no help.
+                $minmoodle = $reqs['minmoodle'] ?? '';
+                $status = $minmoodle && version_compare((string)moodle_major_version(), $minmoodle, '<')
+                    ? get_string('sourceoffneedsmoodle', 'local_hnddashboard', $minmoodle)
+                    : get_string('sourceofftooold', 'local_hnddashboard', (int)$reqs['minversion']);
             } else if (
                 !self::guard(
                     $component,

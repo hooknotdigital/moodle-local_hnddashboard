@@ -26,6 +26,7 @@ namespace local_hnddashboard;
 
 use local_hnddashboard\local\dashboard;
 use local_hnddashboard\local\integrations;
+use local_hnddashboard\local\period;
 use local_hnddashboard\local\recent_updates;
 use local_hnddashboard\privacy\provider;
 
@@ -299,6 +300,37 @@ final class recent_updates_test extends \advanced_testcase {
         unset($clock);
     }
 
+    public function test_grades_moved_into_a_hidden_category_are_left_out(): void {
+        global $CFG, $SESSION;
+        require_once($CFG->libdir . '/gradelib.php');
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        set_config('showupdates', 1, 'local_hnddashboard');
+        $now = time() + DAYSECS;
+        $this->mock_clock_with_frozen($now);
+        $gen = $this->getDataGenerator();
+        $course = $gen->create_course(['showgrades' => 1]);
+        $student = $gen->create_user();
+        $gen->enrol_user($student->id, $course->id, 'student');
+        $outer = new \grade_category($gen->create_grade_category(['courseid' => $course->id, 'fullname' => 'Draft']), false);
+        $inner = new \grade_category($gen->create_grade_category(['courseid' => $course->id, 'fullname' => 'Inside']), false);
+        $inner->set_parent($outer->id);
+        $outer->set_hidden(1);
+        foreach (['Shown report' => null, 'Hidden report' => $outer, 'Nested report' => $inner] as $name => $category) {
+            $assign = $gen->create_module('assign', ['course' => $course->id, 'name' => $name, 'grade' => 100]);
+            if ($category) {
+                $item = \grade_item::fetch(['itemtype' => 'mod', 'itemmodule' => 'assign', 'iteminstance' => $assign->id,
+                    'courseid' => $course->id]);
+                $item->set_parent($category->id);
+                $this->assertFalse($item->is_hidden());
+            }
+            $this->record_grade_update($course, 'assign', (int)$assign->id, (int)$student->id, 70.0, 'Note.', $now - HOURSECS);
+        }
+        $SESSION = new \stdClass();
+        $this->setUser($student);
+        $this->assertSame(['Shown report'], array_column(dashboard::for_user('student')['updates']['items'], 'name'));
+    }
+
     /**
      * Give one user or group its own due date, as the assignment's override page does.
      *
@@ -567,6 +599,63 @@ final class recent_updates_test extends \advanced_testcase {
         $this->setUser($learner);
         recent_updates::previous_visit('student', time());
         $this->assertNotNull(get_user_preferences($pref, null, $learner->id));
+    }
+
+    public function test_the_log_is_read_once_for_each_changed_date(): void {
+        global $CFG, $DB, $SESSION;
+        $this->resetAfterTest();
+        $this->preventResetByRollback();
+        $this->setAdminUser();
+        require_once($CFG->dirroot . '/calendar/lib.php');
+        set_config('enabled_stores', 'logstore_standard', 'tool_log');
+        set_config('buffersize', 0, 'logstore_standard');
+        get_log_manager(true);
+        set_config('showupdates', 1, 'local_hnddashboard');
+        $gen = $this->getDataGenerator();
+        $course = $gen->create_course();
+        [$first, $second] = [$gen->create_user(), $gen->create_user()];
+        $gen->enrol_user($first->id, $course->id, 'student');
+        $gen->enrol_user($second->id, $course->id, 'student');
+        $base = time();
+        $assign = $gen->create_module('assign', ['course' => $course->id, 'name' => 'Essay', 'duedate' => $base + 5 * DAYSECS]);
+        $DB->set_field('logstore_standard_log', 'timecreated', $base - 30 * DAYSECS);
+        $DB->set_field('event', 'timemodified', $base - 30 * DAYSECS, []);
+        $eventid = $DB->get_field('event', 'id', ['modulename' => 'assign', 'instance' => $assign->id, 'eventtype' => 'due']);
+        $move = static function (int $days) use ($base, $eventid): void {
+            $time = $base + $days * DAYSECS;
+            \calendar_event::load($eventid)->update((object)['id' => $eventid, 'timestart' => $time, 'timesort' => $time], false);
+        };
+        $this->mock_clock_with_frozen($base + MINSECS);
+        $dates = function (\stdClass $user) use (&$SESSION): array {
+            $SESSION = new \stdClass();
+            $this->setUser($user);
+            $items = dashboard::for_user('student')['updates']['items'] ?? [];
+            $this->setAdminUser();
+            return array_column($items, 'subdetail');
+        };
+        $date = static fn(int $days): string => 'New date ' . dashboard::format_date($base + $days * DAYSECS, $base + MINSECS);
+        // Someone who looks back a month has seen a change of ten days ago.
+        $move(7);
+        $DB->set_field_select('logstore_standard_log', 'timecreated', $base - 10 * DAYSECS, 'timecreated >= ?', [$base - DAYSECS]);
+        $DB->set_field('event', 'timemodified', $base - 10 * DAYSECS, ['id' => $eventid]);
+        set_user_preference(period::PREFERENCE, 'month', $first->id);
+        $this->assertSame([$date(7)], $dates($first));
+        set_user_preference(period::PREFERENCE, 'week', $first->id);
+        $this->assertSame([], $dates($first));
+        $move(8);
+        // Moodle writes the log after the change, so a page can be opened in between. That answer is not kept.
+        $logs = $DB->get_records('logstore_standard_log', ['objecttable' => 'event'], 'id');
+        $latest = array_pop($logs);
+        $DB->delete_records('logstore_standard_log', ['id' => $latest->id]);
+        $this->assertSame([], $dates($first));
+        $DB->insert_record('logstore_standard_log', $latest);
+        $this->assertSame([$date(8)], $dates($first));
+        // Another change is seen straight away.
+        $move(9);
+        $this->assertSame([$date(9)], $dates($first));
+        // The next learner gets the same answer without the log.
+        $DB->delete_records('logstore_standard_log');
+        $this->assertSame([$date(9)], $dates($second));
     }
 
     public function test_only_new_dates_are_reported_and_teachers_see_the_main_one_first(): void {

@@ -39,6 +39,10 @@ if (!is_siteadmin() && !get_config('local_hnddashboard', 'enabled')) {
 }
 
 $requested = optional_param('view', '', PARAM_ALPHA);
+if ($requested !== '' && !in_array($requested, dashboard::views() ?: ['student'], true)) {
+    // An old bookmark or a shared link can name a page this person does not have, so they get their own.
+    $requested = '';
+}
 $coursepage = max(0, optional_param('coursepage', 0, PARAM_INT));
 $editing = $requested !== '' && optional_param('edit', false, PARAM_BOOL) && layout::allowed();
 $PAGE->set_context(context_system::instance());

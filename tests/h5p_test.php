@@ -184,8 +184,26 @@ final class h5p_test extends \advanced_testcase {
         $this->assertArrayNotHasKey('Untracked preview', $rows);
         $this->assertArrayNotHasKey('Hidden draft H5P', $rows);
 
-        // Course showgrades=0 hides released grades even if the individual grade item is visible.
+        // A grade that was moved into a hidden category, or into one inside it, does not carry the hidden mark itself.
         $this->setAdminUser();
+        $outer = $gen->create_grade_category(['courseid' => $course->id, 'fullname' => 'Internal']);
+        $inner = $gen->create_grade_category(['courseid' => $course->id, 'fullname' => 'Deeper']);
+        \grade_category::fetch(['id' => $inner->id])->set_parent($outer->id);
+        \grade_category::fetch(['id' => $outer->id])->set_hidden(1);
+        $moved = \grade_item::fetch(['itemmodule' => 'h5pactivity', 'iteminstance' => $graded->id, 'courseid' => $course->id]);
+        $home = $moved->categoryid;
+        foreach ([$outer->id, $inner->id] as $categoryid) {
+            $moved->set_parent($categoryid);
+            $this->assertEquals(0, $moved->hidden);
+            $this->setUser($student);
+            $rows = array_column(dashboard::for_user('student')['h5p']['items'], null, 'name');
+            $this->assertNull($rows['Released H5P exercise']['releasedgrade']);
+            $this->assertStringNotContainsString('60.00', $rows['Released H5P exercise']['status']);
+            $this->setAdminUser();
+        }
+        $moved->set_parent($home);
+
+        // Course showgrades=0 hides released grades even if the individual grade item is visible.
         $GLOBALS['DB']->set_field('course', 'showgrades', 0, ['id' => $course->id]);
         $this->setUser($student);
         $nogrades = array_column(dashboard::for_user('student')['h5p']['items'], null, 'name');

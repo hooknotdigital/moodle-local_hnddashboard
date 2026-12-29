@@ -61,7 +61,7 @@ final class dashboard {
         global $USER;
         $config = get_config('local_hnddashboard');
         $byview = self::courses_by_view();
-        $views = array_merge(is_siteadmin() ? ['admin'] : [], array_keys(array_filter($byview))) ?: ['student'];
+        $views = self::views($byview) ?: ['student'];
         if ($requested !== '' && !in_array($requested, $views, true)) {
             throw new \moodle_exception('invalidworkspace', 'local_hnddashboard');
         }
@@ -76,6 +76,7 @@ final class dashboard {
         }
 
         $courses = $byview[$view];
+        $data['previewempty'] = $data['preview'] && !$courses;
         $teaching = $view === 'teacher';
         // The overviews of Completion Progress are read with the course list, and teachers can see them without it.
         $overviews = $teaching && $layout->wants('completionprogress');
@@ -126,6 +127,23 @@ final class dashboard {
         }
         $help['courses'] = $output->help_icon($view === 'teacher' ? 'coursesteaching' : 'courses', 'local_hnddashboard');
         return $help;
+    }
+
+    /**
+     * Pages this person has: one for the courses they teach, one for those they learn in, and one for site administrators.
+     *
+     * While the dashboard is switched off, administrators can preview all three.
+     *
+     * @param array|null $byview Course records under 'teacher' and 'student', or null to read them.
+     * @return string[] Page keys, the first one to open first. Empty when the person has no page of their own.
+     */
+    public static function views(?array $byview = null): array {
+        $byview ??= self::courses_by_view();
+        $own = array_keys(array_filter($byview));
+        if (!is_siteadmin()) {
+            return $own;
+        }
+        return array_merge(['admin'], get_config('local_hnddashboard', 'enabled') ? $own : array_keys($byview));
     }
 
     /**
@@ -370,7 +388,9 @@ final class dashboard {
             ? integrations::guard('core_calendar', static fn() => deadlines::between($courses, $now, $until))
             : [];
         $meetings = $wantspriority || $wantslist ? self::meetings($config, $courses, $view, $now, $until) : [];
-        $checklist = !empty($config->showchecklist) && ($wantspriority || $wantslist || $layout->wants('checklist'))
+        // Only a learner's next checklist item goes into the other cards.
+        $wantschecklist = $layout->wants('checklist') || ($view === 'student' && ($wantspriority || $wantslist));
+        $checklist = !empty($config->showchecklist) && $wantschecklist
             ? integrations::guard('mod_checklist', static fn() => checklist::summary($courses, $view, $now, $until))
             : [];
         $checkitem = $checklist['priority'] ?? null;
@@ -604,6 +624,9 @@ final class dashboard {
     /**
      * Ask the assignment how many submissions this teacher can grade.
      *
+     * With marking allocation, a marker's own learners count. Someone who allocates the markers sees all the work, so
+     * they get a link to the list for as long as something waits.
+     *
      * @param \cm_info $cm Assignment course module info.
      * @param \stdClass $course Course record.
      * @return int|null The number, or null when Moodle has no count that fits this teacher.
@@ -620,16 +643,69 @@ final class dashboard {
             }
         }
         $assign = new \assign($cm->context, $cm, $course);
-        if (!empty($assign->get_instance()->markingallocation)) {
-            return null;
+        $instance = $assign->get_instance();
+        if (!empty($instance->markingallocation)) {
+            $manages = has_capability('mod/assign:manageallocations', $cm->context);
+            $count = self::allocated_count($assign, $groups, !$manages);
+            // The work of a team, or of several markers, is not finished one learner at a time.
+            $uncounted = $manages || !empty($instance->teamsubmission) || recent_updates::several_markers($instance);
+            return $count && $uncounted ? null : $count;
         }
         if (method_exists($assign, 'count_submissions_need_grading_with_groups')) {
             return $assign->count_submissions_need_grading_with_groups($groups);
         }
+        if (count($groups) <= 1 && empty($instance->teamsubmission)) {
+            return (int)$assign->count_submissions_need_grading($groups[0] ?? 0);
+        }
         // Before that method existed, Moodle reported zero for every team assignment.
-        return count($groups) <= 1 && empty($assign->get_instance()->teamsubmission)
-            ? (int)$assign->count_submissions_need_grading($groups[0] ?? 0)
-            : null;
+        return null;
+    }
+
+    /**
+     * Count the submissions that wait for a grade in an assignment with marking allocation.
+     *
+     * Moodle's own count takes an empty grade that is newer than the submission for a finished one. Allocating a marker
+     * and saving one of several marks both leave such a grade, so an empty grade waits here until the workflow is over.
+     *
+     * @param \assign $assign Assignment with marking allocation.
+     * @param int[] $groups Groups the teacher can see, or empty for everyone.
+     * @param bool $own Whether to count only the learners of this marker, without the work they have marked.
+     * @return int
+     */
+    private static function allocated_count(\assign $assign, array $groups, bool $own): int {
+        global $DB, $USER;
+        $instance = $assign->get_instance();
+        [$enrolled, $params] = get_enrolled_sql($assign->get_context(), '', $groups, true);
+        $params += [
+            'aid' => $instance->id,
+            'submitted' => ASSIGN_SUBMISSION_STATUS_SUBMITTED,
+            'ready' => ASSIGN_MARKING_WORKFLOW_STATE_READYFORRELEASE,
+            'released' => ASSIGN_MARKING_WORKFLOW_STATE_RELEASED,
+        ];
+        $allocation = '';
+        $unmarked = '';
+        if ($own) {
+            [$allocation, $markerparams] = recent_updates::allocation_join((int)$USER->id);
+            [$unmarked, $markparams] = recent_updates::unmarked_condition($assign, (int)$USER->id);
+            $params += $markerparams + $markparams;
+        }
+        // Without a grade to give, feedback finishes the work, and that names the person who gave it.
+        $empty = (int)$instance->grade === 0 ? 'g.grader < 0' : 'g.grade < 0';
+        return $DB->count_records_sql(
+            "SELECT COUNT(DISTINCT s.userid)
+               FROM {assign_submission} s
+               JOIN ($enrolled) e ON e.id = s.userid
+               $allocation
+          LEFT JOIN {assign_grades} g ON g.assignment = s.assignment
+                    AND g.userid = s.userid
+                    AND g.attemptnumber = s.attemptnumber
+          LEFT JOIN {assign_user_flags} wf ON wf.assignment = s.assignment AND wf.userid = s.userid
+              WHERE s.assignment = :aid AND s.latest = 1 AND s.status = :submitted
+                    AND (g.id IS NULL OR g.grade IS NULL OR s.timemodified >= g.timemodified
+                         OR ($empty AND COALESCE(wf.workflowstate, 'none') NOT IN (:ready, :released)))
+                    $unmarked",
+            $params
+        );
     }
 
     /**
@@ -667,7 +743,7 @@ final class dashboard {
         );
         $most = [];
         foreach ($records as $record) {
-            if ($record->markingallocation || $record->waiting) {
+            if ($record->waiting) {
                 $most[$record->id] = $record->markingallocation || $record->teamsubmission ? PHP_INT_MAX : (int)$record->waiting;
             }
         }

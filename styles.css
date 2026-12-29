@@ -348,17 +348,17 @@
     padding: .25rem .8rem;
     border: 0;
     border-radius: .45rem;
-    background: transparent;
-    color: var(--hnd-text);
     font: inherit;
     white-space: nowrap;
 }
-.hnd-workspace .hnd-period button:hover {
+.hnd-workspace .hnd-period button:not(.btn-primary) {
+    background: transparent;
+    color: var(--hnd-text);
+}
+.hnd-workspace .hnd-period button:not(.btn-primary):hover {
     background: var(--hnd-accent-bg);
 }
 .hnd-workspace .hnd-period button[aria-pressed="true"] {
-    background: var(--hnd-button-bg);
-    color: var(--hnd-button-text);
     font-weight: 600;
 }
 
@@ -670,14 +670,13 @@
     color: var(--hnd-link);
     text-decoration: underline;
 }
-.hnd-workspace .btn-primary,
-.hnd-workspace .hnd-banner .btn {
+/* With the colours of the theme, its own buttons choose a text colour that can be read on them. */
+.hnd-workspace:not([data-hnd-mode="theme"]) .btn-primary {
     background: var(--hnd-button-bg);
     border-color: var(--hnd-button-bg);
     color: var(--hnd-button-text);
 }
-.hnd-workspace .btn-primary:hover,
-.hnd-workspace .hnd-banner .btn:hover {
+.hnd-workspace .btn-primary:hover {
     text-decoration: underline;
 }
 .hnd-workspace :is(a, button, summary, [tabindex]):focus-visible {

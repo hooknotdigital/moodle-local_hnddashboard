@@ -118,7 +118,9 @@ export const init = () => {
         const warnings = new Set();
         pairs.forEach(([foreground, background, minimum = 4.5]) => {
             const unset = foreground.endsWith('line') && !sample.style.getPropertyValue('--hnd-' + colours[foreground]);
-            if (!field(foreground) || unset) {
+            // The theme's own buttons choose their text colour.
+            const themed = foreground === 'buttontext' && mode === 'theme';
+            if (!field(foreground) || unset || themed) {
                 return;
             }
             const bg = resolved(background);

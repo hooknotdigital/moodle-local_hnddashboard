@@ -46,6 +46,7 @@ final class questionnaire {
         return [
             'minversion' => self::VERSION,
             'testedversion' => self::VERSION,
+            'minmoodle' => '5.0',
             'tables' => [
                 'questionnaire' => ['id', 'course', 'name', 'qtype', 'respview', 'opendate', 'closedate', 'resume', 'sid'],
                 'questionnaire_survey' => ['id', 'courseid', 'realm'],

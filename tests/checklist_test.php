@@ -27,6 +27,7 @@ namespace local_hnddashboard;
 use local_hnddashboard\local\checklist;
 use local_hnddashboard\local\dashboard;
 use local_hnddashboard\local\integrations;
+use local_hnddashboard\local\layout;
 use local_hnddashboard\local\zoom;
 
 #[\PHPUnit\Framework\Attributes\CoversClass(checklist::class)]
@@ -346,5 +347,58 @@ final class checklist_test extends \advanced_testcase {
         $card = checklist::summary([$course->id => $course], 'teacher', time())['card'];
         $this->assertSame([7, 11], [$card['total'], $card['open']]);
         $this->assertSame(['List 2', 'List 3', 'List 4', 'List 5', 'List 6'], array_column($card['items'], 'name'));
+
+        // A teacher who hides the sign-offs does not wait for them to be counted.
+        set_config('showchecklist', 1, 'local_hnddashboard');
+        $this->assertArrayHasKey('checklist', dashboard::for_user('teacher'));
+        $reads = static function () use ($DB): int {
+            dashboard::for_user('teacher');
+            $before = $DB->perf_get_reads();
+            dashboard::for_user('teacher');
+            return $DB->perf_get_reads() - $before;
+        };
+        $shown = $reads();
+        $layout = layout::for_view('teacher');
+        $layout->change('hide', 'checklist');
+        $layout->save();
+        $this->assertArrayNotHasKey('checklist', dashboard::for_user('teacher'));
+        $this->assertLessThan($shown, $reads());
+    }
+
+    public function test_sign_offs_of_a_large_course_are_counted_without_loading_them(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        if (!integrations::supports('mod_checklist', checklist::VERSION)) {
+            $this->markTestSkipped('Optional Checklist build ' . checklist::VERSION . '.');
+        }
+        if (!function_exists('memory_reset_peak_usage')) {
+            $this->markTestSkipped('Needs PHP 8.2 to measure the memory of one call.');
+        }
+        $gen = $this->getDataGenerator();
+        $course = $gen->create_course();
+        $teacher = $gen->create_user();
+        $gen->enrol_user($teacher->id, $course->id, 'editingteacher');
+        $list = $gen->create_module('checklist', ['course' => $course->id, 'name' => 'Induction', 'teacheredit' => 1]);
+        $itemids = array_map(fn(int $i): int => $this->insert_item((int)$list->id, "Item $i"), range(1, 20));
+        $marks = [];
+        for ($i = 0; $i < 200; $i++) {
+            $learner = $gen->create_and_enrol($course, 'student');
+            foreach ($itemids as $itemid) {
+                $marks[] = ['item' => $itemid, 'userid' => $learner->id, 'usertimestamp' => 0,
+                    'teachermark' => $itemid === end($itemids) ? 0 : 1, 'teachertimestamp' => 0];
+            }
+        }
+        $DB->insert_records('checklist_check', $marks);
+        unset($marks);
+        $this->setUser($teacher);
+        // The last item is still to be signed off for everyone.
+        $this->assertSame(200, checklist::summary([$course->id => $course], 'teacher', time())['card']['open']);
+        gc_collect_cycles();
+        $before = memory_get_usage();
+        memory_reset_peak_usage();
+        checklist::summary([$course->id => $course], 'teacher', time());
+        // Loading the 4,000 marks takes more than a megabyte.
+        $this->assertLessThan(500 * 1024, memory_get_peak_usage() - $before);
     }
 }

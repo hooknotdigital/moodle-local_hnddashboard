@@ -2,8 +2,6 @@
 
 A dashboard for Moodle that shows each person the work that matters to them: learners, teachers and site administrators each get their own page. It works on Moodle 4.5 to 5.3 and needs no other plugin.
 
-This is a beta release. Try it on a test site first.
-
 ## What each page shows
 
 **Learning** starts with the next thing to do. Below it are the learner's courses with their progress, what is coming up, what they have completed, and recent grades, feedback and date changes. Overdue work stays on the list for four weeks while it can still be handed in. A learner with a group date, a personal date or an extension sees that date and not the original one.
@@ -35,12 +33,16 @@ Red is overdue or a problem, amber is due today or needs attention, blue is due 
 
 ## Install
 
+This is a beta release, so try it on a test site first. Installing it changes nothing until you switch it on.
+
 1. Copy this folder to `public/local/hnddashboard` on Moodle 5.1 and later, or to `local/hnddashboard` on Moodle 4.5 and 5.0.
 2. Open Site administration > Notifications, or run `php admin/cli/upgrade.php`.
-3. Preview the page under Site administration > Plugins > Local plugins > Hooknot Dashboard.
+3. Preview the dashboard with the link under Site administration > Plugins > Local plugins > Hooknot Dashboard. You can open all three pages. Learning and Teaching show your own courses, so enrol yourself in a course to see them with content.
 4. When you are happy with it, switch on **Use Hooknot Dashboard for normal Dashboard visits**.
 
-Switching that setting off brings back the Moodle Dashboard. Uninstalling the plugin also removes the preferences it stored.
+Moodle's own Dashboard has to be on: **Enable Dashboard** under Site administration > Appearance > Navigation. People without a page of their own, such as managers who are not enrolled in a course, keep the Moodle Dashboard. To change your own Moodle Dashboard later, open `/my/index.php?edit=1`. It stays open until you turn editing off.
+
+Switching **Use Hooknot Dashboard for normal Dashboard visits** off brings back the Moodle Dashboard. Uninstalling the plugin also removes the preferences it stored.
 
 ## Optional plugins
 

@@ -22,7 +22,7 @@
     @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
 
     Example context (json):
-    {"title":"Learning","heading":"Good morning, Aisha","date":"Sunday, 6 December 2026","formurl":"#","sesskey":"abc","periods":[{"key":"week","name":"Week","pressed":"true"}],"canarrange":true,"arrangeurl":"#","cards":[{"showcourses":true,"courselist":{"rows":[],"hasmore":false} } ] }
+    {"title":"Learning","heading":"Good morning, Aisha","date":"Sunday, 6 December 2026","formurl":"#","sesskey":"abc","periods":[{"key":"week","name":"Week","pressed":"true","selected":true}],"canarrange":true,"arrangeurl":"#","cards":[{"showcourses":true,"courselist":{"rows":[],"hasmore":false} } ] }
 }}
 <section class="hnd-workspace" aria-labelledby="hnd-title" data-hnd-mode="{{colourmode}}" data-hnd-role="{{view}}"{{#colourstyle}} style="{{colourstyle}}"{{/colourstyle}}>
     <header class="hnd-banner">
@@ -31,9 +31,10 @@
             <h2 id="hnd-title">{{heading}}</h2>
             <p class="hnd-time">{{date}}</p>
         </div>
-        {{#isadmin}}<a class="btn btn-outline-secondary" href="{{settingsurl}}">{{#str}}configuration, local_hnddashboard{{/str}}</a>{{/isadmin}}
+        {{#isadmin}}<a class="btn btn-primary" href="{{settingsurl}}">{{#str}}configuration, local_hnddashboard{{/str}}</a>{{/isadmin}}
     </header>
     {{#preview}}<p class="hnd-note">{{#str}}preview, local_hnddashboard{{/str}}</p>{{/preview}}
+    {{#previewempty}}<p class="hnd-note">{{#str}}previewempty, local_hnddashboard{{/str}}</p>{{/previewempty}}
     <div class="hnd-toolbar">
         {{#switch}}
         <nav class="hnd-switch" aria-label="{{#str}}views, local_hnddashboard{{/str}}">
@@ -45,7 +46,7 @@
             <input type="hidden" name="sesskey" value="{{sesskey}}">
             <span aria-hidden="true">{{#str}}period, local_hnddashboard{{/str}}</span>
             <div role="group" aria-label="{{#str}}periodlabel, local_hnddashboard{{/str}}">
-                {{#periods}}<button type="submit" name="period" value="{{key}}" aria-pressed="{{pressed}}">{{name}}</button>{{/periods}}
+                {{#periods}}<button type="submit"{{#selected}} class="btn btn-primary"{{/selected}} name="period" value="{{key}}" aria-pressed="{{pressed}}">{{name}}</button>{{/periods}}
             </div>
         </form>
         {{#canarrange}}<a class="btn btn-outline-secondary" href="{{arrangeurl}}">{{#str}}arrange, local_hnddashboard{{/str}}</a>{{/canarrange}}

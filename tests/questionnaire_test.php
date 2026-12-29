@@ -105,8 +105,9 @@ final class questionnaire_test extends \advanced_testcase {
         global $DB;
         $this->resetAfterTest();
         $this->setAdminUser();
-        if (!\core_plugin_manager::instance()->get_plugin_info('mod_questionnaire')) {
-            $this->markTestSkipped('Optional mod_questionnaire is not installed.');
+        $installed = \core_plugin_manager::instance()->get_plugin_info('mod_questionnaire');
+        if ((int)($installed->versiondb ?? 0) < questionnaire::VERSION) {
+            $this->markTestSkipped('Optional mod_questionnaire is not installed, or older than the dashboard reads.');
         }
         set_config('showquestionnaire', 1, 'local_hnddashboard');
         $now = time();

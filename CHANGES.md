@@ -1,5 +1,20 @@
 # Changes
 
+## 0.17.1 (beta)
+
+- Edit mode no longer brings back the Moodle Dashboard for teachers and administrators. To change your own Moodle Dashboard, open `/my/index.php?edit=1`. It stays open until you turn editing off, and the settings page has a link to it. The link also works for someone who has never opened the Moodle Dashboard, so the first block they add is kept.
+- The page where administrators set up the default Dashboard is no longer replaced.
+- People without a page of their own, such as managers who are not enrolled in a course, keep the Moodle Dashboard and no longer get an empty page.
+- Administrators can preview all three pages before switching the dashboard on.
+- The preview link is now part of the main setting, so it is also on the page Moodle opens after an installation. The setting warns you when Moodle's own Dashboard is switched off.
+- A link to a page you do not have opens your own page and no longer shows an error.
+- Grades that were moved into a hidden grade category are no longer shown under What has changed or in the H5P section.
+- Assignments with marking allocation are listed only while work is waiting. A marker who cannot allocate markers sees the number for their own learners, and everyone else gets a link to the grading list. Assignments for teams or with several markers always get the link. Work stays listed after a marker has been allocated and until it has been marked, and a marker who has finished no longer sees it. The number of new submissions now also works with allocated markers on Moodle 5.2 and 5.3.
+- A teacher with many quizzes and assignments no longer misses the grading deadlines that come after them. Someone who may take only one quiz or hand in only one assignment of a course still sees its date.
+- With the colours of the theme, buttons use the theme's own text colour, so they can be read on a light brand colour.
+- Faster pages: date changes are read from the Moodle log once and not again for each person, sign-in figures are kept for five minutes, and checklist sign-offs are counted by the database.
+- Custom certificate and Questionnaire say that they need Moodle 5.0 when the site is older, and no longer ask for a version that does not exist for it.
+
 ## 0.17.0 (beta)
 
 - Arrange cards: each person can put the cards of their own pages in the order they want. Drag a card by its handle with a mouse or a finger, or use its arrows. The arrows also work with a keyboard, and without JavaScript.

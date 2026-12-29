@@ -138,6 +138,7 @@ final class period {
                 'key' => $key,
                 'name' => get_string('period' . $key, 'local_hnddashboard'),
                 'pressed' => $key === $this->key ? 'true' : 'false',
+                'selected' => $key === $this->key,
             ];
         }
         return $options;

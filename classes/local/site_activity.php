@@ -35,16 +35,58 @@ final class site_activity {
      * @return array
      */
     public static function summary(period $period): array {
-        global $DB;
         require_admin();
-        $now = $period->now;
         $zone = $period->zone;
         $result = ['timezone' => $zone->getName(), 'window' => $period->past_label()];
         $reader = get_log_manager()->get_readers(\core\log\sql_internal_table_reader::class)['logstore_standard'] ?? null;
         if (!$reader) {
             return $result;
         }
-        $table = $reader->get_internal_log_table_name();
+        // The figures read every log entry of the period, so they are kept for a few minutes.
+        $cache = \cache::make('local_hnddashboard', 'signins');
+        $key = "{$period->since}_{$period->days}_" . sha1($zone->getName());
+        $figures = $cache->get($key);
+        if ($figures === false) {
+            $figures = self::figures($reader->get_internal_log_table_name(), $period);
+            $cache->set($key, $figures);
+        }
+        ['counts' => $counts, 'covered' => $coverage] = $figures;
+        $result['available'] = true;
+        $totals = $counts[-1] ?? null;
+        $result['totals'] = [
+            'count' => (int)($totals->total ?? 0),
+            'students' => (int)($totals->students ?? 0),
+            'teachers' => (int)($totals->teachers ?? 0),
+        ];
+        foreach ($period->days() as $i => $date) {
+            $row = $counts[$i] ?? null;
+            $covered = $coverage[$i];
+            $day = [
+                'label' => userdate($date->getTimestamp(), $period->days > 7 ? '%d %b' : '%a %d', $zone->getName()),
+                'date' => userdate($date->getTimestamp(), get_string('strftimedateshort', 'langconfig'), $zone->getName()),
+                'covered' => $covered,
+                'count' => $covered ? (int)($row->total ?? 0) : null,
+                'students' => $covered ? (int)($row->students ?? 0) : null,
+                'teachers' => $covered ? (int)($row->teachers ?? 0) : null,
+                'both' => $covered ? (int)($row->overlapcount ?? 0) : null,
+            ];
+            $result['days'][] = $day;
+        }
+        $result['covered'] = in_array(true, array_column($result['days'], 'covered'), true);
+        $result['trend'] = $result['covered'] && $period->days > 1;
+        return $result;
+    }
+
+    /**
+     * Read the figures from the log.
+     *
+     * @param string $table Internal log table name.
+     * @param period $period Chosen period, in the server's time zone.
+     * @return array Counts keyed by day of the period, with the whole period under -1, and whether each day has log entries.
+     */
+    private static function figures(string $table, period $period): array {
+        global $DB;
+        $now = $period->now;
         $params = ['event' => '\\' . \core\event\user_loggedin::class, 'now' => $now, 'guest' => guest_user()->id,
             'startlimit' => $now, 'endlimit' => $now, 'courselevel' => CONTEXT_COURSE, 'first' => $period->since];
         $dates = $period->days();
@@ -90,34 +132,15 @@ final class site_activity {
              LEFT JOIN roleflags f ON f.userid = l.userid
               GROUP BY l.daybucket";
         $counts = $DB->get_records_sql($sql, $params);
-        $result['available'] = true;
-        $totals = $counts[-1] ?? null;
-        $result['totals'] = [
-            'count' => (int)($totals->total ?? 0),
-            'students' => (int)($totals->students ?? 0),
-            'teachers' => (int)($totals->teachers ?? 0),
-        ];
+        $covered = [];
         foreach ($dates as $i => $date) {
-            $row = $counts[$i] ?? null;
             // An indexed existence check distinguishes a recorded quiet day from a day without retained evidence.
-            $covered = $row !== null || $DB->record_exists_select(
+            $covered[$i] = isset($counts[$i]) || $DB->record_exists_select(
                 $table,
                 'timecreated BETWEEN ? AND ?',
                 [$date->getTimestamp(), min($now, $date->modify('+1 day')->setTime(0, 0)->getTimestamp() - 1)]
             );
-            $day = [
-                'label' => userdate($date->getTimestamp(), $period->days > 7 ? '%d %b' : '%a %d', $zone->getName()),
-                'date' => userdate($date->getTimestamp(), get_string('strftimedateshort', 'langconfig'), $zone->getName()),
-                'covered' => $covered,
-                'count' => $covered ? (int)($row->total ?? 0) : null,
-                'students' => $covered ? (int)($row->students ?? 0) : null,
-                'teachers' => $covered ? (int)($row->teachers ?? 0) : null,
-                'both' => $covered ? (int)($row->overlapcount ?? 0) : null,
-            ];
-            $result['days'][] = $day;
         }
-        $result['covered'] = in_array(true, array_column($result['days'], 'covered'), true);
-        $result['trend'] = $result['covered'] && $period->days > 1;
-        return $result;
+        return ['counts' => $counts, 'covered' => $covered];
     }
 }

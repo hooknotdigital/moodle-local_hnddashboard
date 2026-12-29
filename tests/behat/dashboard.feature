@@ -77,6 +77,70 @@ Feature: Hooknot Dashboard opens on the work that matters to each person
     And I should see "Workplace Safety Induction" in the "#hnd-courses" "css_element"
     And I should not see "Manual Handling" in the "#hnd-courses" "css_element"
 
+  Scenario: Edit mode from a course does not bring back the Moodle Dashboard
+    Given the following config values are set as admin:
+      | enabled | 1 | local_hnddashboard |
+    And I log in as "teacher1"
+    # Moodle turns editing off on the first visit, when it gives someone a Dashboard of their own.
+    And I visit "/my/"
+    And I am on the "WSI" "course" page
+    And I turn editing mode on
+    When I visit "/my/"
+    Then ".hnd-workspace" "css_element" should exist
+    And I visit "/my/index.php?edit=1"
+    And ".hnd-workspace" "css_element" should not exist
+    And I visit "/my/"
+    And ".hnd-workspace" "css_element" should not exist
+    # Turning editing off in a course ends it, also when editing is on again before the next visit.
+    And I am on the "WSI" "course" page
+    And I turn editing mode off
+    And I turn editing mode on
+    And I visit "/my/"
+    And ".hnd-workspace" "css_element" should exist
+
+  Scenario: Someone who has never opened the Moodle Dashboard can edit it at once
+    Given the following config values are set as admin:
+      | defaulthomepage | 0 |
+    And the following config values are set as admin:
+      | enabled | 1 | local_hnddashboard |
+    And I log in as "learner1"
+    When I visit "/my/index.php?edit=1"
+    And I add the "Online users" block
+    Then ".hnd-workspace" "css_element" should not exist
+    And "Online users" "block" should exist
+    And I visit "/my/"
+    And "Online users" "block" should exist
+
+  Scenario: Someone without a course keeps the Moodle Dashboard
+    Given the following config values are set as admin:
+      | enabled | 1 | local_hnddashboard |
+    And the following "users" exist:
+      | username | firstname | lastname | email                |
+      | manager1 | Mina      | Costa    | manager1@example.com |
+    And the following "system role assigns" exist:
+      | user     | role    |
+      | manager1 | manager |
+    And I log in as "manager1"
+    When I visit "/my/"
+    Then ".hnd-workspace" "css_element" should not exist
+
+  Scenario: A link to a page that someone does not have opens their own
+    Given the following config values are set as admin:
+      | enabled | 1 | local_hnddashboard |
+    And I log in as "learner1"
+    When I visit "/local/hnddashboard/index.php?view=teacher"
+    Then I should see "Learning" in the ".hnd-banner" "css_element"
+    And I should see "Workplace Safety Induction" in the "#hnd-courses" "css_element"
+
+  Scenario: An administrator without courses can preview all three pages
+    Given I log in as "admin"
+    When I visit "/local/hnddashboard/index.php"
+    Then "Site administration" "link" should exist in the ".hnd-switch" "css_element"
+    And I click on "Teaching" "link" in the ".hnd-switch" "css_element"
+    And I should see "This page is empty because you have no courses here."
+    And I click on "Learning" "link" in the ".hnd-switch" "css_element"
+    And I should see "This page is empty because you have no courses here."
+
   Scenario: The dashboard opens with a week and remembers the last period each person chose
     Given the following config values are set as admin:
       | enabled | 1 | local_hnddashboard |
